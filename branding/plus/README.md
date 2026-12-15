@@ -1,16 +1,19 @@
-# MQSIO PLUS — Brand identity
+# MQSIO PLUS — Approved brand identity
 
-Approved visual direction: 2026-12-15.
+Owner approval: 2026-12-15. The standalone square logo displayed immediately before the owner's approval is the approved visual reference.
 
-## Approved design
-- Preserve the existing MQSIO symbol geometry, proportions, camera aperture, location pin, landscape, and orange path.
-- Use the professional blue edition shown in the reviewed comparison board: deep blue emblem and MQSIO wordmark, pale sky-blue main tile background.
-- Change only the background of the small PLUS wordmark badge to the orange accent used in the existing logo. Keep PLUS lettering white, italic, and in the same position and shape.
-- Preserve the sand/beige landscape and existing tagline `GIS FIELD TOOLS`.
-- The Standard edition is unchanged. The third edition is not approved by this decision.
+## Approved visual identity
+- Professional deep-blue MQSIO emblem and wordmark, with the existing location pin, camera aperture, beige terrain and orange path motif.
+- Rounded square with pale sky-blue gradient, cyan luminous border and subtle shadow.
+- White italic PLUS lettering inside an orange rounded slanted badge. Only the PLUS badge background is orange; the main background stays sky blue.
+- Retain the tagline `GIS FIELD TOOLS` and orange divider lines.
+- The approved spelling for this asset is `MQSIO PLUS`.
+- The Standard edition and its existing assets remain unchanged. The third edition is not approved by this decision.
 
-## Color reference
-The reviewed board lists #0B5ED7, #0D6EFD, and #E8F3FF for the blue direction. The orange accent is to match the existing logo visually; exact production color sampling is pending. The board includes gradients, so these values alone do not describe every pixel.
+## Reference colors
+Professional blue direction from the comparison board: #0B5ED7, #0D6EFD, #E8F3FF. The final standalone rendering contains gradients; exact production color sampling is pending.
 
 ## Asset status
-The latest reviewed image has been approved as the visual direction. The actual PNG and standalone production logo/icon files are pending upload; this document is not a substitute for them. No runtime code, manifest, existing branding assets, or main branch files are modified.
+Approved standalone reference filename: `MQSIO_PLUS_Official.png` (PNG, 1,474,883 bytes in the retrieved conversation asset). Target location: `branding/plus/MQSIO_PLUS_Official.png` on this branch.
+
+The image was retrieved from the conversation, but binary upload has not completed. This README records the owner's approval; it does not claim that the PNG is present in the repository. Production icon derivatives and runtime integration remain pending. No main branch or application code changes are authorized by this branding approval.
