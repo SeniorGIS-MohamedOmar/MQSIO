@@ -1,15 +1,14 @@
-# MQSIO PRO — Approved brand identity
+# MQSIO PRO — Approved brand identity V2
 
-Owner approval: 2026-12-15. The standalone square PRO logo shown immediately before approval is the approved visual reference.
+Owner approval: 2026-12-15. The latest standalone PRO logo is the approved visual reference and supersedes the previous gold/charcoal concept (retained in Git history only).
 
 ## Visual identity
-- Preserve the MQSIO location pin, camera aperture, landscape and orange path motif.
-- Dark charcoal/navy rounded square background, metallic royal gold frame and emblem, beige terrain with orange and white paths.
-- White MQSIO wordmark, black italic PRO text in a gold slanted rounded badge, white GIS FIELD TOOLS tagline with gold dividers.
-- The approved rendering includes gold decorative ribbons near the lower edge.
-- Edition name: MQSIO PRO.
+- Retain the signature MQSIO location pin, camera aperture, landscape and curved path composition.
+- Black background, brushed silver frame and wordmark, dark petroleum teal accents on pin, path and PRO badge, restrained champagne/beige terrain.
+- Silver/white italic PRO lettering and GIS FIELD TOOLS tagline, teal divider lines. No bright gold border or decorative bottom gold ribbons.
+- Name: MQSIO PRO. Exact production palette to be sampled from the approved reference; do not redesign the mark.
 
 ## Asset status
-Approved standalone reference: `MQSIO_PRO_Official.png` (1,722,742 bytes in the retrieved conversation asset). Intended repository path: `branding/pro/MQSIO_PRO_Official.png`.
+Approved standalone reference: `MQSIO_PRO_Official_V2.png` (1,493,651 bytes in the retrieved conversation asset). Target repository path: `branding/pro/MQSIO_PRO_Official_V2.png`.
 
-The visual reference is approved and the image has been retrieved from the conversation. Binary upload has not completed. This record does not claim the PNG is present in the repository. No application code, original branding assets, or main branch files have been changed. Production icons and integration are pending.
+The image has been retrieved from the conversation but binary upload remains pending. This README does not claim the PNG is in the repository. No app code, original branding assets, requirements or main branch files have been changed by this decision.
