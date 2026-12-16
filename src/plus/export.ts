@@ -1,11 +1,8 @@
 import JSZip from "jszip";
 import { indexEvidence, located, type Evidence, type Pair } from "./evidence";
 import type { Language } from "./report";
-export const digest = async (bytes: ArrayBuffer) =>
-  Array.from(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-    (n) => n.toString(16).padStart(2, "0"),
-  ).join("");
+import { digest, verifyEntries, verifyPackage } from "./integrity";
+export { digest } from "./integrity";
 const xml = (s: string) =>
   s
     .replace(
@@ -100,6 +97,11 @@ const extensions = new Map(
     "video/quicktime": "mov",
   }),
 );
+export type Attachment = Readonly<{
+  blob: Blob;
+  evidenceIds: readonly string[];
+  format: "xlsx" | "pdf" | "docx" | "csv" | "kmz" | "labeled";
+}>;
 // In-memory adapter only. The integrating caller must supply a tested byte budget.
 export async function archive(
   items: readonly Evidence[],
@@ -107,12 +109,14 @@ export async function archive(
   labels: Labels,
   format: "kmz" | "zip",
   budget: number,
+  attachments: readonly Attachment[] = [],
 ) {
   indexEvidence(items, pairs);
+  if (format !== "zip" && attachments.length) throw Error("ZIP required");
   if (
     !Number.isSafeInteger(budget) ||
     budget <= 0 ||
-    items.reduce((n, r) => n + r.blob.size, 0) > budget
+    [...items, ...attachments].reduce((n, r) => n + r.blob.size, 0) > budget
   )
     throw Error("Export budget exceeded");
   const z = new JSZip(),
@@ -142,6 +146,28 @@ export async function archive(
     Uint8Array.from(new TextEncoder().encode(s)).buffer;
   const doc = kml(items, pairs, labels, paths);
   const kmlHash = await add("doc.kml", encode(doc));
+  const files = [
+    { path: "doc.kml", sha256: kmlHash, evidenceIds: items.map((r) => r.id) },
+  ];
+  for (const f of attachments) {
+    if (!f.blob.size) throw Error("Empty attachment");
+    const data = await f.blob.arrayBuffer(),
+      sha256 = await digest(data);
+    const labeled = f.format === "labeled";
+    const path = labeled
+      ? "labeled/" + sha256 + "." + extensions.get(f.blob.type.split(";")[0])
+      : "reports/report." + f.format;
+    const existing = files.find((entry) => entry.path === path);
+    if (existing) {
+      if (!labeled) throw Error("Duplicate report format");
+      existing.evidenceIds = [
+        ...new Set([...existing.evidenceIds, ...f.evidenceIds]),
+      ];
+      continue;
+    }
+    await add(path, data);
+    files.push({ path, sha256, evidenceIds: [...f.evidenceIds] });
+  }
   if (format === "zip")
     await add(
       "Manifest.json",
@@ -150,17 +176,14 @@ export async function archive(
           records,
           pairs,
           language: labels.language,
-          files: [{ path: "doc.kml", sha256: kmlHash }],
+          files,
         }),
       ),
     );
   const bytes = await z.generateAsync({ type: "arraybuffer" });
   if (bytes.byteLength > budget) throw Error("Export budget exceeded");
-  const check = await JSZip.loadAsync(bytes);
-  for (const [path, hash] of hashes) {
-    const file = check.file(path);
-    if (!file || (await digest(await file.async("arraybuffer"))) !== hash)
-      throw Error("Integrity check failed");
-  }
+  if (format === "zip")
+    await verifyPackage(bytes, hashes.get("Manifest.json")!, budget);
+  else await verifyEntries(await JSZip.loadAsync(bytes), hashes);
   return bytes;
 }
