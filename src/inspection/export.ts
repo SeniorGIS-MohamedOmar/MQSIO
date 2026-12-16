@@ -1,3 +1,5 @@
+import { activityLabel, t } from "../plus/i18n";
+import { observationLabels, type Language } from "../plus/report";
 import { defaults, loadLogo, type LogoChoices } from "./logos";
 import { reportTitle, type Task } from "../standard";
 import {
@@ -90,6 +92,10 @@ export async function exportInspectionReport(
   format: InspectionFormat,
   settings: InspectionSettings,
   options: {
+    language?: Language;
+    summary?: string;
+    signatures?: string[];
+    notes?: Record<string, string>;
     logos?: LogoChoices;
     task?: Task;
     ar?: boolean;
@@ -121,21 +127,39 @@ export async function exportInspectionReport(
       ? `جارٍ إنشاء التقرير (${rows.length} صورة)…`
       : `Writing ${format === "xlsx" ? "Excel" : "Word"} report (${rows.length} photographs)…`,
   );
+  const lang = options.language ?? (options.ar ? "ar" : "en");
+  const byId = new Map(records.map((r) => [r.id, r]));
+  const completed = new Set(records.map((r) => r.plus?.beforeId));
+  const labels = observationLabels(lang);
   const bytes = await writeDocument(
     format,
     {
-      rows: rows.map(({ photo, ...metadata }) => metadata),
+      language: lang,
+      summary: options.summary,
+      signatures: options.signatures,
+      rows: rows.map(({ photo, ...metadata }) => {
+        const r = byId.get(metadata.recordId)!;
+        const phase = r.plus?.phase;
+        const status =
+          phase === "before" && !completed.has(r.id)
+            ? labels.before + " · " + labels.pending
+            : phase
+              ? labels[phase]
+              : "";
+        return {
+          ...metadata,
+          detail: [status, phase ? r.asset : "", options.notes?.[r.id]]
+            .filter(Boolean)
+            .join(" · "),
+        };
+      }),
       images,
       branding: { gulf, neom, consultant },
       task: options.task,
       ar: options.ar,
       settings,
       scopeLabel:
-        scope.kind === "all"
-          ? options.ar
-            ? "كل السجلات المتاحة"
-            : "All available records"
-          : scope.day,
+        scope.kind === "all" ? t(lang, "All available records") : scope.day,
     },
     options.signal,
   );
@@ -149,7 +173,7 @@ export async function exportInspectionReport(
   });
   return {
     blob,
-    filename: `${reportTitle(options.task, options.ar).replace(/[^\p{L}\p{N}_-]+/gu, "-")}-${scope.kind === "all" ? "all-records" : scope.day}.${format}`,
+    filename: `${(lang === "ar" || lang === "en" ? reportTitle(options.task, options.ar) : activityLabel(lang, options.task)).replace(/[^\p{L}\p{N}_-]+/gu, "-")}-${scope.kind === "all" ? "all-records" : scope.day}.${format}`,
     count: rows.length,
     warnings,
     missingLogo: Boolean(

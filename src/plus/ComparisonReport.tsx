@@ -32,6 +32,7 @@ export interface ComparisonInput {
   images: ReadonlyMap<string, string>;
   reviewedNotes?: ReadonlyMap<string, string>;
   transcripts?: ReadonlyMap<string, Transcript>;
+  group?: "project" | "asset" | "activity" | "kind" | "location";
   reviewedSummary?: string;
 }
 
@@ -43,6 +44,16 @@ export function ComparisonReport(input: ComparisonInput) {
   const rows = [...records.values()]
     .filter((r) => links.get(r.id)?.after !== r.id)
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const groupKey = (r: Evidence) =>
+    !input.group
+      ? ""
+      : input.group === "location"
+        ? r.location
+          ? [r.location.latitude, r.location.longitude].join(", ")
+          : "—"
+        : r[input.group] || "—";
+  if (input.group)
+    rows.sort((a, b) => groupKey(a).localeCompare(groupKey(b), language));
   function observation(r: Evidence, label?: string) {
     const p = r.location;
     const note = input.transcripts?.get(r.id);
@@ -116,10 +127,14 @@ export function ComparisonReport(input: ComparisonInput) {
         <h1>{taskLabel(language, input.task, input.custom)}</h1>
       </header>
       {input.reviewedSummary && <p dir="auto">{input.reviewedSummary}</p>}
-      {rows.map((r) => {
+      {rows.map((r, index) => {
         const pair = links.get(r.id);
         return (
           <div key={r.id} style={{ breakInside: "avoid", marginBottom: "5mm" }}>
+            {input.group &&
+              (index === 0 || groupKey(rows[index - 1]) !== groupKey(r)) && (
+                <h2 dir="auto">{groupKey(r)}</h2>
+              )}
             {pair && (
               <div>
                 <bdi>{pair.id}</bdi>

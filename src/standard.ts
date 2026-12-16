@@ -1,3 +1,5 @@
+import { languages } from "./plus/report";
+import { deviceLanguage } from "./plus/i18n";
 export const tasks = {
   Inspection: "تفتيش",
   Documentation: "توثيق",
@@ -38,14 +40,12 @@ export const languageKey = "mqsio-language";
 export function savedLanguage() {
   try {
     const value = localStorage.getItem(languageKey);
-    if (value === "ar" || value === "en") return value;
+    return languages.find((l) => l === value) ?? null;
   } catch {
     /* Confirm for this session. */
   }
   return null;
 }
 export function initialLanguage() {
-  return (
-    savedLanguage() ?? (/^ar(-|$)/i.test(navigator.language) ? "ar" : "en")
-  );
+  return savedLanguage() ?? deviceLanguage(navigator.language);
 }

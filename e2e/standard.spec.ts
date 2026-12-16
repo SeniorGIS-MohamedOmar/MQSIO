@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
 test.use({ storageState: { cookies: [], origins: [] } });
-for (const locale of ["ar-SA", "en-GB", "fr-FR"]) {
+for (const locale of ["ar-SA", "en-GB", "nl-NL"]) {
   test.describe(locale, () => {
     test.use({ locale });
     test("confirm language, switch and reopen offline", async ({
@@ -93,7 +93,9 @@ test("task snapshots, optional logos, GPS provenance and Arabic Office downloads
     .file("records.csv")!
     .async("string");
   expect(csv).toMatch(/"Survey","browser-geolocation","[^"]+Z","false"/);
-  await page.getByLabel("Language").selectOption("ar");
+  await page
+    .getByRole("combobox", { name: "Language", exact: true })
+    .selectOption("ar");
   await expect(page.locator(".inspection-export")).toContainText(
     "تقرير مراقبة",
   );

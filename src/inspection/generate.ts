@@ -1,3 +1,5 @@
+import { activityLabel, t } from "../plus/i18n";
+import type { Language } from "../plus/report";
 import {
   INSPECTION_COLUMNS,
   fitWithin,
@@ -27,7 +29,10 @@ export interface ReportLogo extends InspectionImage {
   label?: string;
 }
 export interface InspectionDocument {
-  rows: Omit<InspectionRow, "photo">[];
+  language?: Language;
+  summary?: string;
+  signatures?: string[];
+  rows: (Omit<InspectionRow, "photo"> & { detail?: string })[];
   images: InspectionImage[];
   branding: { gulf?: ReportLogo; neom?: ReportLogo; consultant?: ReportLogo };
   settings: InspectionSettings;
@@ -79,11 +84,69 @@ function legend(data: InspectionDocument) {
   const missing = data.rows.filter(
     (r) => r.utmX === null || r.utmY === null,
   ).length;
+  if (other(data))
+    return [
+      data.scopeLabel,
+      data.rows.length + " " + t(other(data)!, "Photo"),
+      "WGS84 / UTM " + (zones.join(", ") || "—"),
+      missing ? missing + " " + t(other(data)!, "Unavailable") : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
   if (data.ar)
     return `${data.scopeLabel} · ${data.rows.length} صورة · WGS84 / UTM ${zones.join(", ") || "غير متاح"}${missing ? ` · ${missing} بلا إحداثيات (خانات فارغة)` : ""}`;
   return `${data.scopeLabel} · ${data.rows.length} photographs · WGS84 / UTM ${zones.join(", ") || "unavailable"}${missing ? ` · ${missing} photos without UTM (blank cells)` : ""}`;
 }
+function other(data: InspectionDocument) {
+  return data.language && data.language !== "en" && data.language !== "ar"
+    ? data.language
+    : null;
+}
+function titleOf(data: InspectionDocument) {
+  const l = other(data);
+  return l ? activityLabel(l, data.task) : reportTitle(data.task, data.ar);
+}
+function columns(data: InspectionDocument) {
+  const l = other(data);
+  return l
+    ? [
+        t(l, "Photo") + " #",
+        "UTM X",
+        "UTM Y",
+        t(l, "Record date"),
+        t(l, "Time"),
+        t(l, "Field task"),
+        t(l, "Photo"),
+        t(l, "Stage name"),
+      ]
+    : data.ar
+      ? arabicColumns
+      : [...INSPECTION_COLUMNS];
+}
+function rowText(
+  r: InspectionDocument["rows"][number],
+  data: InspectionDocument,
+) {
+  const lang = other(data);
+  const name =
+    lang && !r.customActivity && Object.hasOwn(tasks, r.fieldActivity)
+      ? activityLabel(lang, {
+          name: r.fieldActivity as keyof typeof tasks,
+          custom: "",
+        })
+      : activity(r, data.ar);
+  return [name, r.detail].filter(Boolean).join(" · ");
+}
 function preparer(data: InspectionDocument) {
+  const l = other(data);
+  return l
+    ? [
+        t(l, "Prepared By") + ": " + (data.settings.preparedBy || "—"),
+        t(l, "Job Title") + ": " + (data.settings.jobTitle || "—"),
+      ].join(" | ")
+    : standardPreparer(data);
+}
+function standardPreparer(data: InspectionDocument) {
   if (data.ar)
     return `إعداد: ${data.settings.preparedBy || "—"}   |   المسمى الوظيفي: ${data.settings.jobTitle || "—"}`;
   return `Prepared By: ${data.settings.preparedBy || "—"}   |   Job Title: ${data.settings.jobTitle || "—"}`;
@@ -94,13 +157,15 @@ export async function generateInspectionXlsx(
   const ExcelJS = (await import("exceljs")).default;
   const book = new ExcelJS.Workbook();
   book.creator = data.settings.preparedBy || "GeoCamera";
-  book.subject = reportTitle(data.task, data.ar);
+  book.subject = titleOf(data);
   const sheet = book.addWorksheet(
-    data.ar
-      ? "تقرير ميداني"
-      : data.task && data.task.name !== "Inspection"
-        ? "Field Report"
-        : "Fence Inspection",
+    other(data)
+      ? t(other(data)!, "Photo")
+      : data.ar
+        ? "تقرير ميداني"
+        : data.task && data.task.name !== "Inspection"
+          ? "Field Report"
+          : "Fence Inspection",
     {
       pageSetup: {
         paperSize: 9,
@@ -134,7 +199,7 @@ export async function generateInspectionXlsx(
   sheet.getRow(2).height =
     data.task?.name === "Other" ? 52 : logos.length ? 34 : 17;
   const title = sheet.getCell(separateLogoRow ? "A2" : "A1");
-  title.value = reportTitle(data.task, data.ar);
+  title.value = titleOf(data);
   title.font = {
     name: "Calibri",
     size: 19,
@@ -170,7 +235,7 @@ export async function generateInspectionXlsx(
   note.alignment = { wrapText: true, vertical: "middle" };
   sheet.getRow(3).height = 30;
   const header = sheet.getRow(4);
-  header.values = data.ar ? arabicColumns : [...INSPECTION_COLUMNS];
+  header.values = columns(data);
   header.height = 30;
   header.eachCell((cell) => {
     cell.font = {
@@ -198,7 +263,7 @@ export async function generateInspectionXlsx(
       r.utmY,
       r.date,
       r.time,
-      activity(r, data.ar),
+      rowText(r, data),
       "",
       r.stageNumber,
     ]);
@@ -256,10 +321,20 @@ export async function generateInspectionXlsx(
   final.alignment = { vertical: "middle", wrapText: true };
   sheet.getRow(end).height = 40;
   sheet.pageSetup.printArea = `A1:H${end}`;
+  for (const line of [data.summary, ...(data.signatures ?? [])]) {
+    if (!line) continue;
+    const row = sheet.addRow([line]);
+    sheet.mergeCells(row.number, 1, row.number, 8);
+    row.height = Math.min(400, 22 + 16 * Math.ceil(line.length / 75));
+    row.getCell(1).alignment = { wrapText: true, vertical: "middle" };
+  }
   sheet.headerFooter.oddFooter = `&L${preparer(data)
     .replaceAll("&", "&&")
     .replace(/[\r\n]/g, " ")
-    .slice(0, 200)}${data.ar ? "&Rصفحة &P من &N" : "&RPage &P of &N"}`;
+    .slice(
+      0,
+      200,
+    )}${other(data) ? "&R&P / &N" : data.ar ? "&Rصفحة &P من &N" : "&RPage &P of &N"}`;
   return new Uint8Array(await book.xlsx.writeBuffer());
 }
 export async function generateInspectionDocx(
@@ -341,7 +416,7 @@ export async function generateInspectionDocx(
                   alignment: D.AlignmentType.CENTER,
                   children: [
                     new D.TextRun({
-                      text: reportTitle(data.task, data.ar),
+                      text: titleOf(data),
                       bold: true,
                       size: 30,
                       color: burgundy,
@@ -372,7 +447,7 @@ export async function generateInspectionDocx(
     alignment: D.AlignmentType.CENTER,
     children: [
       new D.TextRun({
-        text: reportTitle(data.task, data.ar),
+        text: titleOf(data),
         bold: true,
         size: 30,
         color: burgundy,
@@ -397,7 +472,7 @@ export async function generateInspectionDocx(
   const header = new D.TableRow({
     tableHeader: true,
     cantSplit: true,
-    children: (data.ar ? arabicColumns : INSPECTION_COLUMNS).map(
+    children: columns(data).map(
       (label, index) =>
         new D.TableCell({
           width: { size: widths[index], type: D.WidthType.DXA },
@@ -417,7 +492,7 @@ export async function generateInspectionDocx(
           r.utmY === null ? "" : r.utmY.toFixed(3),
           r.date,
           r.time,
-          activity(r, data.ar),
+          rowText(r, data),
           "",
           r.stageNumber,
         ].map(
@@ -451,7 +526,7 @@ export async function generateInspectionDocx(
   );
   const doc = new D.Document({
     creator: data.settings.preparedBy || "GeoCamera",
-    title: reportTitle(data.task, data.ar),
+    title: titleOf(data),
     styles: {
       default: {
         document: {
@@ -498,9 +573,11 @@ export async function generateInspectionDocx(
                 bidirectional: data.ar,
                 alignment: D.AlignmentType.CENTER,
                 children: [
-                  new D.TextRun(data.ar ? "صفحة " : "Page "),
+                  new D.TextRun(other(data) ? "" : data.ar ? "صفحة " : "Page "),
                   new D.TextRun({ children: [D.PageNumber.CURRENT] }),
-                  new D.TextRun(data.ar ? " من " : " of "),
+                  new D.TextRun(
+                    other(data) ? " / " : data.ar ? " من " : " of ",
+                  ),
                   new D.TextRun({ children: [D.PageNumber.TOTAL_PAGES] }),
                 ],
               }),
@@ -521,6 +598,11 @@ export async function generateInspectionDocx(
             visuallyRightToLeft: data.ar,
             rows: [header, ...rows],
           }),
+          ...[data.summary, ...(data.signatures ?? [])]
+            .filter(Boolean)
+            .map(
+              (line) => new D.Paragraph({ bidirectional: data.ar, text: line }),
+            ),
           new D.Paragraph({
             bidirectional: data.ar,
             spacing: { before: 200 },

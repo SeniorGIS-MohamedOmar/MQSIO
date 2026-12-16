@@ -46,6 +46,7 @@ export async function saveRecord(record: RecordItem) {
       next = {
         ...record,
         task: previous.task,
+        ...(previous.plus ? { plus: previous.plus } : {}),
         gpsEvidence: previous.gpsEvidence,
         locationEdits: previous.locationEdits,
       };
@@ -92,8 +93,34 @@ export async function saveCaptureRecord(record: RecordItem) {
         cursor = await cursor.continue();
       }
     }
-    await transaction.store.add({ ...record, sequenceVersion: 1 });
+    const beforeId = record.plus?.beforeId;
+    let linked = false;
+    if (beforeId) {
+      const before: RecordItem | undefined =
+        await transaction.store.get(beforeId);
+      if (
+        before?.plus?.phase === "before" &&
+        before.project === record.project &&
+        before.createdAt <= record.createdAt
+      ) {
+        linked = true;
+        let cursor = await transaction.store.openCursor();
+        while (cursor) {
+          if (cursor.value.plus?.beforeId === beforeId) {
+            linked = false;
+            break;
+          }
+          cursor = await cursor.continue();
+        }
+      }
+    }
+    const saved =
+      beforeId && !linked
+        ? { ...record, plus: { ...record.plus!, beforeId: undefined } }
+        : record;
+    await transaction.store.add({ ...saved, sequenceVersion: 1 });
     await transaction.done;
+    return linked;
   } catch (error) {
     try {
       transaction.abort();

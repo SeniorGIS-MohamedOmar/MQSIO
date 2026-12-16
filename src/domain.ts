@@ -28,6 +28,7 @@ export interface RecordItem extends Settings {
   country?: string;
   city?: string;
   area?: string;
+  plus?: import("./plus/session").CaptureInfo;
   stampVersion?: number;
   videoStamped?: boolean;
   task?: import("./standard").Task;
@@ -77,7 +78,13 @@ export function csvCell(value: unknown) {
 export function filename(r: RecordItem) {
   return `${r.id}.${r.kind === "photo" ? "jpg" : r.mime.includes("mp4") ? "mp4" : "webm"}`;
 }
-export function recordsCSV(records: RecordItem[]) {
+export function recordsCSV(
+  records: RecordItem[],
+  plus?: {
+    paths?: ReadonlyMap<string, string>;
+    extra: (r: RecordItem) => string[];
+  },
+) {
   const rows = records.map((r) => {
     let u;
     try {
@@ -100,7 +107,7 @@ export function recordsCSV(records: RecordItem[]) {
       u?.hemisphere,
       u?.easting,
       u?.northing,
-      `media/${filename(r)}`,
+      plus?.paths ? "../" + plus.paths.get(r.id) : `media/${filename(r)}`,
       r.country,
       r.city,
       r.area,
@@ -108,6 +115,7 @@ export function recordsCSV(records: RecordItem[]) {
       r.gpsEvidence?.source,
       r.gpsEvidence?.fixedAt,
       r.gpsEvidence?.manuallyEdited,
+      ...(plus?.extra(r) ?? []),
     ];
   });
   return (
@@ -136,6 +144,15 @@ export function recordsCSV(records: RecordItem[]) {
         "gps_source",
         "gps_timestamp_iso",
         "gps_manually_edited",
+        ...(plus
+          ? [
+              "session_id",
+              "pair_id",
+              "observation_type",
+              "activity_label",
+              "reviewed_note",
+            ]
+          : []),
       ],
       ...rows,
     ]

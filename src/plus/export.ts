@@ -43,6 +43,7 @@ export function kml(
       asset: r.asset,
       pair: p?.id,
       observation: status,
+      activity: r.activity,
       media: paths?.get(r.id),
       accuracy: loc?.accuracy,
     };
@@ -116,9 +117,11 @@ export async function archive(
   format: "kmz" | "zip",
   budget: number,
   attachments: readonly Attachment[] = [],
+  csv?: (paths: ReadonlyMap<string, string>) => Blob,
 ) {
   indexEvidence(items, pairs);
-  if (format !== "zip" && attachments.length) throw Error("ZIP required");
+  if (format !== "zip" && (attachments.length || csv))
+    throw Error("ZIP required");
   if (
     !Number.isSafeInteger(budget) ||
     budget <= 0 ||
@@ -155,7 +158,14 @@ export async function archive(
   const files = [
     { path: "doc.kml", sha256: kmlHash, evidenceIds: items.map((r) => r.id) },
   ];
-  for (const f of attachments) {
+  const reports: Attachment[] = [...attachments];
+  if (csv)
+    reports.push({
+      format: "csv",
+      blob: csv(paths),
+      evidenceIds: items.map((r) => r.id),
+    });
+  for (const f of reports) {
     if (!f.blob.size) throw Error("Empty attachment");
     const data = await f.blob.arrayBuffer(),
       sha256 = await digest(data);

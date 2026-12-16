@@ -1,0 +1,220 @@
+.plus-word {
+  color: #0b5ed7;
+  font-size: 0.75em;
+}
+.plus-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border: 1px solid #c4d6ef;
+  border-radius: 10px;
+  color: #153250;
+  background: #f5f9ff;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.plus-panel fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.plus-panel summary,
+.plus-panel legend {
+  font-weight: 700;
+  cursor: pointer;
+  color: #164b8c;
+}
+.plus-panel details {
+  margin: 10px 0;
+}
+.plus-panel label {
+  display: block;
+  margin: 9px 0;
+  font-size: 12px;
+  color: #193c65;
+}
+.plus-panel textarea,
+.plus-panel select,
+.plus-panel input:not([type="checkbox"]) {
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 9px;
+  border: 1px solid #b4cbe6;
+  border-radius: 6px;
+  background: white;
+  color: #16365b;
+  font: inherit;
+}
+.plus-panel input[type="checkbox"] {
+  width: auto;
+  height: auto;
+  margin-inline-end: 6px;
+  accent-color: #0b5ed7;
+}
+.plus-panel button,
+.plus-actions button {
+  padding: 9px 12px;
+  background: #135bb7;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  border: 0;
+  cursor: pointer;
+}
+.plus-panel output {
+  display: block;
+  max-height: 14rem;
+  overflow: auto;
+  font-size: 12px;
+}
+.plus-panel output div {
+  padding-block: 5px;
+  border-bottom: 1px solid #dbe7f4;
+}
+.plus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 10px;
+}
+.plus-person {
+  border-bottom: 1px solid #dbe7f4;
+}
+.plus-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: white;
+  overflow: auto;
+  padding: 3vw;
+}
+.plus-preview > article,
+.plus-preview > .plus-actions {
+  max-width: 900px;
+  margin: 0 auto 20px;
+}
+.plus-preview header {
+  display: block;
+  background: none;
+  color: inherit;
+  height: auto;
+  position: static;
+  padding: 0;
+  text-align: start;
+}
+.plus-preview h1 {
+  font: 700 18pt sans-serif;
+  letter-spacing: normal;
+  color: inherit;
+  margin: 12px 0;
+}
+.plus-preview header img {
+  margin-inline-end: 2%;
+}
+@media print {
+  body:has(.plus-preview) > :not(.plus-preview),
+  .plus-preview > .plus-actions {
+    display: none !important;
+  }
+  .plus-preview {
+    position: static;
+    overflow: visible;
+    padding: 0;
+  }
+  body:has(.plus-preview) {
+    background: white;
+  }
+}
+.app.plus-edition,
+.language-confirm {
+  background: #f0f6fc;
+  color: #162f50;
+  min-height: 100vh;
+}
+.app.plus-edition > header {
+  background: #e8f3ff;
+  border-color: #c9dff7;
+}
+.plus-edition .brand,
+.plus-edition h1,
+.plus-edition h2,
+.plus-edition .tabs .active,
+.plus-edition .card label {
+  color: #103f7c;
+}
+.plus-edition .brand small {
+  color: #18549e;
+}
+.plus-edition .plus-word {
+  display: inline-block;
+  transform: skew(-9deg);
+  font-size: 0.65em;
+  line-height: 1.3;
+  padding: 0 0.38em;
+  border-radius: 5px;
+  color: white;
+  background: #d85809;
+  font-style: italic;
+  letter-spacing: 0;
+}
+.plus-edition .tabs .active {
+  border-color: #0b5ed7;
+}
+.plus-edition .card,
+.plus-edition .capture-panel,
+.plus-edition .library,
+.plus-edition .inspection-export {
+  background: white;
+  border-color: #d1e0ef;
+}
+.plus-edition .primary,
+.plus-edition .share,
+.plus-edition .shutter:not(.recording) span,
+.plus-edition .record-actions button {
+  background: #0b5ed7;
+  color: white;
+}
+.plus-edition .mode-switch .active,
+.plus-edition .tabs span {
+  background: #e8f3ff;
+  color: #103f7c;
+}
+.plus-edition
+  :is(.subtext, .note, .capture-hint, .record-info > p, .record-info > small) {
+  color: #425c7b;
+}
+.plus-edition .intro p:not(.eyebrow) {
+  color: #3a5471;
+}
+.plus-edition .intro h1,
+.plus-edition .section-heading,
+.plus-edition .capture-hint {
+  overflow-wrap: anywhere;
+}
+.plus-edition .tabs button {
+  white-space: normal;
+}
+.plus-edition .capture-controls button {
+  overflow-wrap: anywhere;
+}
+.plus-panel summary {
+  padding-block: 4px;
+}
+.plus-panel .plus-actions button:disabled {
+  cursor: not-allowed;
+}
+.plus-panel button {
+  white-space: normal;
+}
+.plus-preview img {
+  max-width: 100%;
+}
