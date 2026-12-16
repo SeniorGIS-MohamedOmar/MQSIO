@@ -1,0 +1,29 @@
+
+> geocamera@2.0.0 build
+> tsc -b && vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 159 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/registerSW.js                                                      0.13 kB
+dist/manifest.webmanifest                                               0.38 kB
+dist/index.html                                                         8.81 kB │ gzip:  2.95 kB
+dist/assets/file_00000000e30c82438648e9277477d724 (2)-B0cwCSXn.png     24.12 kB
+dist/assets/report.worker-DBoMrPpK.js                                 141.75 kB
+dist/assets/index-Bwf2sKG8.js                                         203.75 kB
+dist/assets/exceljs.min-8XQPYeYl.js                                   940.31 kB
+dist/assets/02_logo_3x_navy-yryy35PY.png                            3,515.51 kB
+dist/assets/index-CuG84dhD.css                                         10.86 kB │ gzip:  3.18 kB
+dist/assets/export-COTRC9UT.js                                          4.33 kB │ gzip:  2.03 kB
+dist/assets/index-DSRzX2iL.js                                         228.21 kB │ gzip: 71.67 kB
+dist/assets/App-Bv7LlBhF.js                                           295.24 kB │ gzip: 96.26 kB
+✓ built in 5.20s
+
+PWA v1.3.0
+mode      generateSW
+precache  24 entries (9199.88 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-9c191d2f.js

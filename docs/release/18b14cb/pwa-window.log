@@ -1,0 +1,8 @@
+Installability PASS
+cache 1 stores 20
+intercepted [
+  'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=24.7136&longitude=46.6753&localityLanguage=en'
+]
+installed { badgeCount: 0, fileHandlers: [] }
+Explicit standalone preference
+Offline cold restart and photo decode PASS; standalone true
