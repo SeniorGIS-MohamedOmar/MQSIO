@@ -22,6 +22,17 @@ import {
   type Settings,
   type RecordItem,
 } from "./domain";
+import {
+  initialLanguage,
+  savedLanguage,
+  languageKey,
+  tasks,
+  taskKey,
+  taskLabel,
+  readTask,
+  type Task,
+} from "./standard";
+import { localized } from "./messages";
 const defaults: Settings = { project: "", stage: "", asset: "" };
 function readSettings(): Settings {
   try {
@@ -46,7 +57,7 @@ function download(blob: Blob, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-function Media({ item }: { item: RecordItem }) {
+function Media({ item, ar }: { item: RecordItem; ar: boolean }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
     const u = URL.createObjectURL(item.blob);
@@ -54,7 +65,10 @@ function Media({ item }: { item: RecordItem }) {
     return () => URL.revokeObjectURL(u);
   }, [item.blob]);
   return item.kind === "photo" ? (
-    <img src={url} alt={`${item.project || "Field"} capture`} />
+    <img
+      src={url}
+      alt={ar ? `لقطة ${item.project}` : `${item.project || "Field"} capture`}
+    />
   ) : (
     <video src={url} controls playsInline preload="metadata" />
   );
@@ -69,6 +83,38 @@ function coordinates(location: Location | null) {
   }
 }
 export default function App() {
+  const [language, setLanguage] = useState(initialLanguage);
+  const [confirmed, setConfirmed] = useState(() => !!savedLanguage());
+  const [task, setTask] = useState(readTask);
+  const ar = language === "ar";
+  const validTask = !!taskLabel(task, ar);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = ar ? "rtl" : "ltr";
+  }, [language, ar]);
+  function confirmLanguage(value: string) {
+    setLanguage(value);
+    setConfirmed(true);
+    try {
+      localStorage.setItem(languageKey, value);
+    } catch {
+      setMessage(
+        value === "ar"
+          ? "تعذر حفظ اللغة. ستُستخدم لهذه الجلسة."
+          : "Language applies to this session only. Storage unavailable.",
+      );
+    }
+  }
+  function chooseTask(next: Task) {
+    setTask(next);
+    try {
+      localStorage.setItem(taskKey, JSON.stringify(next));
+    } catch {
+      setMessage(
+        ar ? "تعذر حفظ اختيار المهمة." : "Task selection could not be saved.",
+      );
+    }
+  }
   const [launchVisible, setLaunchVisible] = useState(true);
   useEffect(() => {
     const timer = window.setTimeout(() => setLaunchVisible(false), 1200);
@@ -83,7 +129,7 @@ export default function App() {
     gpsError,
     status: gpsStatus,
     retryGPS,
-  } = useGeolocation(!launchVisible);
+  } = useGeolocation(confirmed && !launchVisible);
   const places = usePlaceNames(currentLocation(location, gpsAt, gpsError));
   const liveStamp = useRef({
     location,
@@ -121,11 +167,16 @@ export default function App() {
   const busyRef = useRef(false);
   const notify = (e: unknown) =>
     setMessage(e instanceof Error ? e.message : String(e));
+  const refreshVersion = useRef(0);
   async function refresh() {
+    const version = ++refreshVersion.current;
     try {
-      setRecords(await allRecords());
+      const current = await allRecords();
+      if (version !== refreshVersion.current) return;
+      setRecords(current);
       setStorageError("");
     } catch (error) {
+      if (version !== refreshVersion.current) return;
       setStorageError(
         error instanceof Error
           ? error.message
@@ -136,7 +187,13 @@ export default function App() {
   useEffect(() => {
     mounted.current = true;
     refresh().catch(notify);
+    const resume = () => {
+      if (!document.hidden) void refresh();
+    };
+    document.addEventListener("visibilitychange", resume);
     return () => {
+      document.removeEventListener("visibilitychange", resume);
+      ++refreshVersion.current;
       mounted.current = false;
       recordingSession.current?.cancel();
       stream.current?.getTracks().forEach((t) => t.stop());
@@ -183,6 +240,19 @@ export default function App() {
     const snapshot = frameMetadata();
     return {
       ...snapshot,
+      task: {
+        name: task.name,
+        custom: task.name === "Other" ? task.custom.trim() : "",
+      },
+      ...(snapshot.location
+        ? {
+            gpsEvidence: {
+              source: "browser-geolocation" as const,
+              fixedAt: new Date(liveStamp.current.gpsAt).toISOString(),
+              manuallyEdited: false as const,
+            },
+          }
+        : {}),
       country: snapshot.country || "Unavailable",
       city: snapshot.city || "Unavailable",
       area: snapshot.area || "Unavailable",
@@ -238,7 +308,9 @@ export default function App() {
     }
     await refresh();
     setMessage(
-      `${item.kind === "photo" ? "Photo" : "Video"} saved on this device${item.location ? "" : " · no current GPS fix"}.${nextSaved ? "" : " Next Asset ID could not be persisted; check it before the next capture."}`,
+      ar
+        ? `تم حفظ ${item.kind === "photo" ? "الصورة" : "الفيديو"} على الجهاز${item.location ? "" : " دون موقع حالي"}.${nextSaved ? "" : " تعذر حفظ معرّف الأصل التالي. راجعه قبل الالتقاط."}`
+        : `${item.kind === "photo" ? "Photo" : "Video"} saved on this device${item.location ? "" : " · no current GPS fix"}.${nextSaved ? "" : " Next Asset ID could not be persisted; check it before the next capture."}`,
     );
   }
   async function capture() {
@@ -366,7 +438,9 @@ export default function App() {
       });
       download(blob, `MQSIO-${day}.zip`);
       setMessage(
-        `Exported ${selected.length} records with their original media.`,
+        ar
+          ? `تم تصدير ${selected.length} من السجلات مع الوسائط الأصلية.`
+          : `Exported ${selected.length} records with their original media.`,
       );
     } catch (e) {
       notify(e);
@@ -378,9 +452,12 @@ export default function App() {
     try {
       const p = freshLocation();
       if (!p) throw new Error("Wait for a current GPS fix before sharing.");
-      const text = `${settings.project || "MQSIO"}${settings.asset ? " · " + settings.asset : ""}\nhttps://maps.google.com/?q=${p.latitude},${p.longitude}\nAccuracy ±${p.accuracy.toFixed(0)} m`;
+      const text = `${settings.project || "MQSIO"}${settings.asset ? " · " + settings.asset : ""}\nhttps://maps.google.com/?q=${p.latitude},${p.longitude}\n${ar ? "الدقة" : "Accuracy"} ±${p.accuracy.toFixed(0)} ${ar ? "م" : "m"}`;
       if (navigator.share)
-        await navigator.share({ title: "MQSIO location", text });
+        await navigator.share({
+          title: ar ? "موقع MQSIO" : "MQSIO location",
+          text,
+        });
       else {
         await navigator.clipboard.writeText(text);
         setMessage("Location copied. Paste it into WhatsApp.");
@@ -390,13 +467,42 @@ export default function App() {
     }
   }
   const selected = records.filter((r) => r.day === day);
+  const languageSelect = (
+    <label>
+      {ar ? "اللغة" : "Language"}
+      <select
+        disabled={busy || recording}
+        value={language}
+        onChange={(e) =>
+          confirmed
+            ? confirmLanguage(e.target.value)
+            : setLanguage(e.target.value)
+        }
+      >
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+    </label>
+  );
+  if (!confirmed)
+    return (
+      <main className="language-confirm">
+        <section className="card">
+          <h1>{ar ? "اختر لغة التطبيق" : "Choose your language"}</h1>
+          {languageSelect}
+          <button className="primary" onClick={() => confirmLanguage(language)}>
+            {ar ? "تأكيد اللغة" : "Confirm language"}
+          </button>
+        </section>
+      </main>
+    );
   return (
     <div className="app">
       {launchVisible && (
         <div
           className="launch-screen"
           role="status"
-          aria-label="Starting MQSIO"
+          aria-label={ar ? "بدء MQSIO" : "Starting MQSIO"}
         >
           <img
             src="/mqsio-full-logo.png"
@@ -417,42 +523,56 @@ export default function App() {
       <main>
         {storageError && (
           <section className="storage-warning" role="alert">
-            <p>{storageError}</p>
+            <p>{localized(storageError, ar)}</p>
             <button
               onClick={() => {
                 void refresh();
               }}
             >
-              Retry Records
+              {ar ? "إعادة تحميل السجلات" : "Retry Records"}
             </button>
           </section>
         )}
         <div className="intro">
-          <p className="eyebrow">PRECISION IN EVERY FRAME</p>
-          <h1>Your site. On record.</h1>
-          <p>Capture the work. Keep the coordinates.</p>
+          <p className="eyebrow">
+            {ar ? "دقة في كل لقطة" : "PRECISION IN EVERY FRAME"}
+          </p>
+          <h1>{ar ? "موقعك موثّق." : "Your site. On record."}</h1>
+          <p>
+            {ar
+              ? "وثّق العمل واحفظ الإحداثيات."
+              : "Capture the work. Keep the coordinates."}
+          </p>
         </div>
         <div className="workspace">
           <section className="capture-panel">
             <div className="section-heading">
               <h2>
-                {tab === "camera" ? "Field camera" : "Your field records"}
+                {tab === "camera"
+                  ? ar
+                    ? "الكاميرا الميدانية"
+                    : "Field camera"
+                  : ar
+                    ? "سجلاتك الميدانية"
+                    : "Your field records"}
               </h2>
-              <span className="pill">● ON-DEVICE</span>
+              <span className="pill">
+                {ar ? "● على الجهاز" : "● ON-DEVICE"}
+              </span>
             </div>
             <nav className="tabs">
               <button
                 className={tab === "camera" ? "active" : ""}
                 onClick={() => setTab("camera")}
               >
-                Camera
+                {ar ? "الكاميرا" : "Camera"}
               </button>
               <button
                 disabled={recording}
                 className={tab === "library" ? "active" : ""}
                 onClick={() => setTab("library")}
               >
-                Records <span>{records.length}</span>
+                {ar ? "السجلات" : "Records"} <span>{records.length}</span>
               </button>
             </nav>
             {tab === "camera" ? (
@@ -468,14 +588,20 @@ export default function App() {
                   {!camera && (
                     <div className="camera-empty">
                       <span>◎</span>
-                      <h3>Ready for the field</h3>
-                      <p>Enable your camera to start documenting.</p>
+                      <h3>
+                        {ar ? "جاهز للعمل الميداني" : "Ready for the field"}
+                      </h3>
+                      <p>
+                        {ar
+                          ? "فعّل الكاميرا لبدء التوثيق."
+                          : "Enable your camera to start documenting."}
+                      </p>
                       <button
                         className="primary"
                         disabled={busy}
                         onClick={startCamera}
                       >
-                        Enable camera
+                        {ar ? "تفعيل الكاميرا" : "Enable camera"}
                       </button>
                     </div>
                   )}
@@ -489,18 +615,36 @@ export default function App() {
                         setCamera(false);
                       }}
                     >
-                      Close camera
+                      {ar ? "إغلاق الكاميرا" : "Close camera"}
                     </button>
                   )}
                   <span className="finder-label">
-                    {recording ? "● REC" : "LIVE VIEW"}{" "}
-                    <b> / {mode.toUpperCase()}</b>
+                    {recording
+                      ? ar
+                        ? "● تسجيل"
+                        : "● REC"
+                      : ar
+                        ? "عرض مباشر"
+                        : "LIVE VIEW"}{" "}
+                    <b>
+                      {" "}
+                      /{" "}
+                      {ar
+                        ? mode === "photo"
+                          ? "صورة"
+                          : "فيديو"
+                        : mode.toUpperCase()}
+                    </b>
                   </span>
                   <div className="finder-bottom">
-                    <strong>{settings.project || "PROJECT NOT SET"}</strong>
+                    <strong>
+                      {settings.project ||
+                        (ar ? "المشروع غير محدد" : "PROJECT NOT SET")}
+                    </strong>
                     <span>
-                      {settings.asset || "No asset ID"} ·{" "}
-                      {new Date().toLocaleDateString()}
+                      {settings.asset ||
+                        (ar ? "لا يوجد معرّف للأصل" : "No asset ID")}{" "}
+                      · {new Date().toLocaleDateString()}
                     </span>
                   </div>
                   <i className="corner tl" />
@@ -513,61 +657,73 @@ export default function App() {
                       className={mode === "photo" ? "chosen" : ""}
                       onClick={() => setMode("photo")}
                     >
-                      Photo
+                      {ar ? "صورة" : "Photo"}
                     </button>
                     <button
                       disabled={recording}
                       className={mode === "video" ? "chosen" : ""}
                       onClick={() => setMode("video")}
                     >
-                      Video
+                      {ar ? "فيديو" : "Video"}
                     </button>
                   </div>
                   <button
                     className={`shutter ${recording ? "recording" : ""}`}
                     aria-label={
                       mode === "photo"
-                        ? "Capture photo"
+                        ? ar
+                          ? "التقاط صورة"
+                          : "Capture photo"
                         : recording
-                          ? "Stop recording"
-                          : "Start recording"
+                          ? ar
+                            ? "إيقاف التسجيل"
+                            : "Stop recording"
+                          : ar
+                            ? "بدء التسجيل"
+                            : "Start recording"
                     }
-                    disabled={!camera || busy}
+                    disabled={!camera || busy || !validTask}
                     onClick={mode === "photo" ? capture : toggleRecording}
                   >
                     <span />
                   </button>
                   <span className="capture-hint">
                     {recording
-                      ? "Tap to stop"
+                      ? ar
+                        ? "اضغط للإيقاف"
+                        : "Tap to stop"
                       : mode === "photo"
-                        ? "Tap to capture"
-                        : "Record video"}
+                        ? ar
+                          ? "اضغط للالتقاط"
+                          : "Tap to capture"
+                        : ar
+                          ? "تسجيل فيديو"
+                          : "Record video"}
                   </span>
                 </div>
                 {videoWarning && (
                   <div className="video-warning" role="alert">
-                    <p>{videoWarning}</p>
+                    <p>{localized(videoWarning, ar)}</p>
                     <button
                       onClick={() => {
                         setMode("photo");
                         setVideoWarning("");
                       }}
                     >
-                      Use stamped photos
+                      {ar ? "استخدام الصور المختومة" : "Use stamped photos"}
                     </button>
                   </div>
                 )}
                 <p className="note">
-                  Photos and supported videos contain permanent MQSIO metadata
-                  stamps. Video time and valid GPS update during recording. No
-                  audio.
+                  {ar
+                    ? "تُختم الصور ومقاطع الفيديو المدعومة ببيانات MQSIO بشكل دائم. يُحدَّث الوقت والموقع الصالح أثناء التسجيل دون صوت."
+                    : "Photos and supported videos contain permanent MQSIO metadata stamps. Video time and valid GPS update during recording. No audio."}
                 </p>
               </>
             ) : (
               <div className="library">
                 <label className="date-label">
-                  Record date
+                  {ar ? "تاريخ السجل" : "Record date"}
                   <input
                     type="date"
                     value={day}
@@ -579,9 +735,13 @@ export default function App() {
                   onClick={exportDay}
                   disabled={busy || !selected.length}
                 >
-                  ↓ Export day · CSV + media ZIP
+                  {ar
+                    ? "↓ تصدير اليوم · CSV والوسائط في ZIP"
+                    : "↓ Export day · CSV + media ZIP"}
                 </button>
                 <InspectionExport
+                  ar={ar}
+                  task={task}
                   records={records}
                   day={day}
                   busy={busy}
@@ -590,33 +750,55 @@ export default function App() {
                 />
                 {!selected.length ? (
                   <div className="empty-records">
-                    No captures on this date.
+                    {ar
+                      ? "لا توجد لقطات في هذا التاريخ."
+                      : "No captures on this date."}
                     <br />
-                    <small>Your field story starts with a photo.</small>
+                    <small>
+                      {ar
+                        ? "ابدأ التوثيق بصورة."
+                        : "Your field story starts with a photo."}
+                    </small>
                   </div>
                 ) : (
                   selected.map((r) => (
                     <article className="record" key={r.id}>
-                      <Media item={r} />
+                      <Media ar={ar} item={r} />
                       <div className="record-info">
-                        <strong>{r.asset || "Untitled asset"}</strong>
+                        <strong>
+                          {r.asset || (ar ? "أصل بلا اسم" : "Untitled asset")}
+                        </strong>
                         <span>
-                          {r.kind} ·{" "}
-                          {new Date(r.createdAt).toLocaleTimeString()}
+                          {ar
+                            ? r.kind === "photo"
+                              ? "صورة"
+                              : "فيديو"
+                            : r.kind}{" "}
+                          · {new Date(r.createdAt).toLocaleTimeString()}
                         </span>
                         <p>
-                          {r.project || "No project"} / {r.stage || "No stage"}
+                          {r.project || (ar ? "بلا مشروع" : "No project")} /{" "}
+                          {r.stage || (ar ? "بلا مرحلة" : "No stage")}
                         </p>
-                        <small>{coordinates(r.location)}</small>
+                        <small>
+                          <bdi>{localized(coordinates(r.location), ar)}</bdi>
+                        </small>
                         <div className="record-actions">
                           <button onClick={() => download(r.blob, filename(r))}>
-                            Save {r.kind}
+                            {ar ? "حفظ" : "Save"}{" "}
+                            {ar
+                              ? r.kind === "photo"
+                                ? "صورة"
+                                : "فيديو"
+                              : r.kind}
                           </button>
                           <button
                             onClick={async () => {
                               if (
                                 confirm(
-                                  "Delete this capture permanently from this device?",
+                                  ar
+                                    ? "هل تريد حذف هذه اللقطة نهائيًا من الجهاز؟"
+                                    : "Delete this capture permanently from this device?",
                                 )
                               ) {
                                 try {
@@ -628,7 +810,7 @@ export default function App() {
                               }
                             }}
                           >
-                            Delete
+                            {ar ? "حذف" : "Delete"}
                           </button>
                         </div>
                       </div>
@@ -641,21 +823,84 @@ export default function App() {
           <aside>
             <section className="card">
               <div className="section-heading">
-                <h2>Project details</h2>
+                <h2>{ar ? "تفاصيل المشروع" : "Project details"}</h2>
                 <span className="step">01</span>
               </div>
-              <p className="subtext">Give every capture the right context.</p>
+              <p className="subtext">
+                {ar
+                  ? "أضف تفاصيل المشروع إلى كل لقطة."
+                  : "Give every capture the right context."}
+              </p>
+              {languageSelect}
+              <label>
+                {ar ? "المهمة الميدانية" : "Field task"}
+                <select
+                  disabled={recording || busy}
+                  value={task.name}
+                  onChange={(e) =>
+                    chooseTask({
+                      ...task,
+                      name: e.target.value as Task["name"],
+                    })
+                  }
+                >
+                  {Object.entries(tasks).map(([name, label]) => (
+                    <option key={name} value={name}>
+                      {ar
+                        ? label
+                        : name === "Other"
+                          ? "Other — Custom Task"
+                          : name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {task.name === "Other" && (
+                <label>
+                  {ar ? "اسم المهمة المخصصة" : "Custom task name"}
+                  <input
+                    dir="auto"
+                    required
+                    maxLength={60}
+                    disabled={recording || busy}
+                    value={task.custom}
+                    onChange={(e) =>
+                      chooseTask({ ...task, custom: e.target.value })
+                    }
+                  />
+                  {!validTask && (
+                    <small>
+                      {ar
+                        ? "أدخل اسم المهمة قبل الالتقاط أو التصدير."
+                        : "Enter a task name before capture or report export."}
+                    </small>
+                  )}
+                </label>
+              )}
               {(
                 [
-                  ["project", "Project name", "e.g. North District"],
-                  ["stage", "Stage name", "e.g. Foundation works"],
-                  ["asset", "Asset ID", "e.g. ND-FW-001"],
+                  [
+                    "project",
+                    ar ? "اسم المشروع" : "Project name",
+                    ar ? "مثال: الحي الشمالي" : "e.g. North District",
+                  ],
+                  [
+                    "stage",
+                    ar ? "اسم المرحلة" : "Stage name",
+                    ar ? "مثال: أعمال الأساسات" : "e.g. Foundation works",
+                  ],
+                  [
+                    "asset",
+                    ar ? "معرّف الأصل" : "Asset ID",
+                    ar ? "مثال: ND-FW-001" : "e.g. ND-FW-001",
+                  ],
                 ] as const
               ).map(([key, label, placeholder]) => (
                 <label key={key}>
                   {label}
                   <input
                     maxLength={100}
+                    dir="auto"
                     value={settings[key]}
                     placeholder={placeholder}
                     disabled={recording}
@@ -666,92 +911,115 @@ export default function App() {
                 </label>
               ))}
             </section>
-            <InspectionSettings />
+            <InspectionSettings ar={ar} />
             <section className="card location-card">
               <div className="section-heading">
-                <h2>Location</h2>
+                <h2>{ar ? "الموقع" : "Location"}</h2>
                 <span className={`gps ${gpsStatus === "ready" ? "fixed" : ""}`}>
                   {gpsStatus === "ready"
-                    ? "● GPS FIX"
+                    ? ar
+                      ? "● تم تحديد الموقع"
+                      : "● GPS FIX"
                     : gpsStatus === "locating"
-                      ? "○ WAITING"
-                      : "○ GPS OFF"}
+                      ? ar
+                        ? "○ انتظار"
+                        : "○ WAITING"
+                      : ar
+                        ? "○ الموقع غير متاح"
+                        : "○ GPS OFF"}
                 </span>
               </div>
-              <p className="subtext">WGS84 / automatic UTM zone</p>
+              <p className="subtext">
+                {ar
+                  ? "WGS84 / منطقة UTM تلقائية"
+                  : "WGS84 / automatic UTM zone"}
+              </p>
               {location ? (
                 <>
                   <div className="latlon">
                     <div>
-                      <small>LATITUDE</small>
+                      <small>{ar ? "خط العرض" : "LATITUDE"}</small>
                       <strong>{location.latitude.toFixed(6)}°</strong>
                     </div>
                     <div>
-                      <small>LONGITUDE</small>
+                      <small>{ar ? "خط الطول" : "LONGITUDE"}</small>
                       <strong>{location.longitude.toFixed(6)}°</strong>
                     </div>
                   </div>
-                  <div className="utm">{coordinates(location)}</div>
+                  <div className="utm" dir="ltr">
+                    {localized(coordinates(location), ar)}
+                  </div>
                   <p className="accuracy">
-                    Accuracy ±{location.accuracy.toFixed(0)} m ·{" "}
+                    {ar ? "الدقة ±" : "Accuracy ±"}
+                    {location.accuracy.toFixed(0)} {ar ? "م ·" : "m ·"}{" "}
                     {new Date(gpsAt).toLocaleTimeString()}
                   </p>
                 </>
               ) : (
                 <p className="gps-help">
-                  Allow location access to attach coordinates to your field
-                  records.
+                  {ar
+                    ? "اسمح بالوصول إلى الموقع لإرفاق الإحداثيات بالسجلات الميدانية."
+                    : "Allow location access to attach coordinates to your field records."}
                 </p>
               )}
               {gpsError && (
                 <p className="gps-help" aria-live="polite">
-                  {gpsError}
+                  {localized(gpsError, ar)}
                 </p>
               )}
               <button className="retry-gps" onClick={retryGPS}>
-                Retry GPS
+                {ar ? "إعادة محاولة تحديد الموقع" : "Retry GPS"}
               </button>
               <details className="gps-guidance">
-                <summary>Allow location in Safari</summary>
+                <summary>
+                  {ar ? "السماح بالموقع في Safari" : "Allow location in Safari"}
+                </summary>
                 <p>
-                  iPhone Safari: open the page menu (aA or …), then Website
-                  Settings → Location → Allow or Ask. In iPhone Settings →
-                  Privacy &amp; Security → Location Services, enable Safari
-                  Websites while using the app and Precise Location.
+                  {ar
+                    ? "على iPhone افتح قائمة الصفحة في Safari ثم إعدادات الموقع ← الموقع ← سماح أو سؤال. في إعدادات الخصوصية والأمان فعّل خدمات الموقع لمواقع Safari أثناء الاستخدام وفعّل الموقع الدقيق."
+                    : "iPhone Safari: open the page menu (aA or …), then Website Settings → Location → Allow or Ask. In iPhone Settings → Privacy & Security → Location Services, enable Safari Websites while using the app and Precise Location."}
                 </p>
                 <p>
-                  For a Home Screen app, check its location permission in iPhone
-                  settings. On macOS, use Safari → Settings → Websites →
-                  Location and allow this site. Then tap Retry GPS. Safari may
-                  require changing the website permission before it will ask
-                  again.
+                  {ar
+                    ? "للتطبيق على الشاشة الرئيسية تحقق من إذن الموقع في إعدادات iPhone. على macOS افتح إعدادات Safari ← مواقع الويب ← الموقع واسمح لهذا الموقع ثم أعد المحاولة. قد تحتاج لتغيير الإذن ليطلبه Safari مجددًا."
+                    : "For a Home Screen app, check its location permission in iPhone settings. On macOS, use Safari → Settings → Websites → Location and allow this site. Then tap Retry GPS. Safari may require changing the website permission before it will ask again."}
                 </p>
                 <p>
-                  GPS permission is optional. Photos can be captured without
-                  coordinates; MQSIO will label them accordingly.
+                  {ar
+                    ? "إذن الموقع اختياري. يمكن التقاط الصور دون إحداثيات وسيظهر ذلك على الختم."
+                    : "GPS permission is optional. Photos can be captured without coordinates; MQSIO will label them accordingly."}
                 </p>
               </details>
               <details className="gps-guidance place-card">
-                <summary>Country & city (optional)</summary>
+                <summary>
+                  {ar
+                    ? "الدولة والمدينة (اختياري)"
+                    : "Country & city (optional)"}
+                </summary>
                 <label className="place-consent">
                   <input
                     type="checkbox"
                     checked={places.enabled}
                     onChange={(e) => places.setEnabled(e.target.checked)}
                   />{" "}
-                  Use online place names
+                  {ar
+                    ? "استخدام أسماء الأماكن عبر الإنترنت"
+                    : "Use online place names"}
                 </label>
                 <p className="subtext">
-                  Optional: sends current GPS to BigDataCloud, at most once per
-                  minute. Cached locally; photos and videos are never sent.
-                  Capture never waits for a lookup.
+                  {ar
+                    ? "اختياري. يرسل الإحداثيات الحالية إلى BigDataCloud مرة واحدة في الدقيقة على الأكثر. تُحفظ النتائج محليًا ولا تُرسل الصور أو الفيديو ولا يتأخر الالتقاط."
+                    : "Optional: sends current GPS to BigDataCloud, at most once per minute. Cached locally; photos and videos are never sent. Capture never waits for a lookup."}
                 </p>
                 <p>
-                  Country: {places.names.country || "Unavailable"}
+                  {ar ? "الدولة:" : "Country:"}{" "}
+                  {places.names.country || (ar ? "غير متاح" : "Unavailable")}
                   <br />
-                  City: {places.names.city || "Unavailable"}
+                  {ar ? "المدينة:" : "City:"}{" "}
+                  {places.names.city || (ar ? "غير متاح" : "Unavailable")}
                   <br />
-                  Area/region: {places.names.area || "Unavailable"}
+                  {ar ? "المنطقة:" : "Area/region:"}{" "}
+                  {places.names.area || (ar ? "غير متاح" : "Unavailable")}
                 </p>
                 {places.enabled && (
                   <>
@@ -761,12 +1029,18 @@ export default function App() {
                       onClick={places.retry}
                     >
                       {places.loading
-                        ? "Resolving place names…"
-                        : "Retry place names"}
+                        ? ar
+                          ? "جارٍ تحديد أسماء الأماكن…"
+                          : "Resolving place names…"
+                        : ar
+                          ? "إعادة البحث عن أسماء الأماكن"
+                          : "Retry place names"}
                     </button>
                     <p className="note" aria-live="polite">
-                      {places.error ||
-                        "Provider administrative labels; not a surveyed boundary. No city is substituted when absent."}
+                      {localized(places.error, ar) ||
+                        (ar
+                          ? "التسميات الإدارية من المزوّد ولا تمثل حدودًا مساحية. لا تُستبدل المدينة عند غيابها."
+                          : "Provider administrative labels; not a surveyed boundary. No city is substituted when absent.")}
                     </p>
                   </>
                 )}
@@ -776,30 +1050,41 @@ export default function App() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  BigDataCloud service & privacy information
+                  {ar
+                    ? "خدمة BigDataCloud ومعلومات الخصوصية"
+                    : "BigDataCloud service & privacy information"}
                 </a>
               </details>
               <button className="share" onClick={shareLocation}>
-                ↗ Share location <span>WhatsApp & more</span>
+                {ar ? "↗ مشاركة الموقع" : "↗ Share location"}{" "}
+                <span>{ar ? "واتساب والمزيد" : "WhatsApp & more"}</span>
               </button>
             </section>
             <div className="privacy">
               <span>◈</span>
               <p>
-                <strong>Your field data stays yours.</strong>
+                <strong>
+                  {ar
+                    ? "بياناتك الميدانية ملكك."
+                    : "Your field data stays yours."}
+                </strong>
                 <br />
-                Stored locally. No account. No cloud upload.
+                {ar
+                  ? "حفظ محلي دون حساب أو رفع سحابي."
+                  : "Stored locally. No account. No cloud upload."}
                 <br />
-                Export regularly; browser storage can be cleared.
+                {ar
+                  ? "صدّر بياناتك بانتظام فقد تُمسح بيانات المتصفح."
+                  : "Export regularly; browser storage can be cleared."}
               </p>
             </div>
           </aside>
         </div>
         {message && (
           <div className="message" role="status">
-            <span>{message}</span>
+            <span>{localized(message, ar)}</span>
             <button
-              aria-label="Dismiss notification"
+              aria-label={ar ? "إغلاق الإشعار" : "Dismiss notification"}
               onClick={() => setMessage("")}
             >
               ×
@@ -807,11 +1092,16 @@ export default function App() {
           </div>
         )}
       </main>
+      <p className="developer-signature" dir="ltr">
+        SENIOR GIS : MOHAMED OMAR
+      </p>
       <footer>
         <span>
-          MQSIO <b>/</b> BUILT FOR THE FIELD
+          MQSIO <b>/</b> {ar ? "صُمّم للميدان" : "BUILT FOR THE FIELD"}
         </span>
-        <span>WGS84 · LOCAL FIRST</span>
+        <span>
+          {ar ? "WGS84 · التخزين المحلي أولًا" : "WGS84 · LOCAL FIRST"}
+        </span>
       </footer>
     </div>
   );

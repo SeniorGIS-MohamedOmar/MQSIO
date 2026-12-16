@@ -78,7 +78,18 @@
       (function () {
         var ready = false;
         var timer;
+        function useArabic() {
+          try {
+            var language = localStorage.getItem("mqsio-language");
+            if (language === "ar" || language === "en")
+              return language === "ar";
+          } catch (error) {
+            /* Recovery must also work with storage denied. */
+          }
+          return /^ar(-|$)/i.test(navigator.language);
+        }
         function show(error) {
+          var ar = useArabic();
           if (document.getElementById("startup-recovery")) return;
           ready = true;
           clearTimeout(timer);
@@ -86,22 +97,25 @@
           panel.id = "startup-recovery";
           panel.className = "startup-recovery";
           panel.setAttribute("role", "alert");
-          panel.innerHTML =
-            '<img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS"><h1>MQSIO could not start</h1><p>Your saved photos, videos and settings have not been cleared.</p><p>Retry startup, or check for an application update. Keep this browser profile to access its existing records.</p>';
+          panel.dir = ar ? "rtl" : "ltr";
+          panel.lang = ar ? "ar" : "en";
+          panel.innerHTML = ar
+            ? '<img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS"><h1>تعذر تشغيل MQSIO</h1><p>لم تُحذف الصور أو مقاطع الفيديو أو الإعدادات.</p><p>أعد التشغيل أو تحقق من التحديثات. احتفظ بملف المتصفح للوصول إلى سجلاتك.</p>'
+            : '<img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS"><h1>MQSIO could not start</h1><p>Your saved photos, videos and settings have not been cleared.</p><p>Retry startup, or check for an application update. Keep this browser profile to access its existing records.</p>';
           var retry = document.createElement("button");
-          retry.textContent = "Retry Startup";
+          retry.textContent = ar ? "إعادة التشغيل" : "Retry Startup";
           retry.onclick = function () {
             window.location.reload();
           };
           panel.appendChild(retry);
           var update = document.createElement("button");
-          update.textContent = "Check for Update";
+          update.textContent = ar ? "التحقق من تحديث" : "Check for Update";
           update.onclick = checkForUpdate;
           panel.appendChild(update);
           if (error) {
             var details = document.createElement("details");
             var summary = document.createElement("summary");
-            summary.textContent = "Technical details";
+            summary.textContent = ar ? "التفاصيل التقنية" : "Technical details";
             details.appendChild(summary);
             var description = document.createElement("p");
             description.textContent = String(error.message || error).slice(
@@ -114,6 +128,7 @@
           document.body.appendChild(panel);
         }
         function checkForUpdate() {
+          var ar = useArabic();
           var status = document.getElementById("startup-update-status");
           if (!status) {
             status = document.createElement("p");
@@ -122,11 +137,14 @@
             var panel = document.querySelector(".startup-recovery");
             if (panel) panel.appendChild(status);
           }
-          status.textContent = "Checking for an update…";
+          status.textContent = ar
+            ? "جارٍ البحث عن تحديث…"
+            : "Checking for an update…";
           try {
             if (!navigator.serviceWorker) {
-              status.textContent =
-                "Use Retry Startup to reload the application.";
+              status.textContent = ar
+                ? "اضغط إعادة التشغيل لتحميل التطبيق."
+                : "Use Retry Startup to reload the application.";
               return;
             }
             navigator.serviceWorker
@@ -139,16 +157,19 @@
                 });
               })
               .then(function () {
-                status.textContent =
-                  "Update check complete. Tap Retry Startup. Your records are unchanged.";
+                status.textContent = ar
+                  ? "اكتمل التحقق. أعد التشغيل. سجلاتك محفوظة."
+                  : "Update check complete. Tap Retry Startup. Your records are unchanged.";
               })
               .catch(function () {
-                status.textContent =
-                  "The update check failed. Reconnect to the Internet and retry. Your records are unchanged.";
+                status.textContent = ar
+                  ? "تعذر التحقق. اتصل بالإنترنت وأعد المحاولة. سجلاتك محفوظة."
+                  : "The update check failed. Reconnect to the Internet and retry. Your records are unchanged.";
               });
           } catch (error) {
-            status.textContent =
-              "Updates are unavailable in this browser. Try Retry Startup. Your records are unchanged.";
+            status.textContent = ar
+              ? "التحديث غير متاح. أعد التشغيل. سجلاتك محفوظة."
+              : "Updates are unavailable in this browser. Try Retry Startup. Your records are unchanged.";
           }
         }
         window.GeoCameraStartup = {
@@ -194,6 +215,9 @@
         <img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS" />
         <h1>JavaScript is required</h1>
         <p>
+          <span lang="ar" dir="rtl"
+            >فعّل JavaScript في Safari لفتح MQSIO. لم تُحذف سجلاتك.</span
+          ><br />
           Enable JavaScript in Safari to open MQSIO. Your saved records have not
           been cleared.
         </p>

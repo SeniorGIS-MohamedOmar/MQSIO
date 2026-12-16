@@ -133,3 +133,21 @@ it("reads independent preparer settings safely without changing capture settings
   );
   expect(readInspectionSettings()).toEqual({ preparedBy: "", jobTitle: "" });
 });
+
+it("keeps historical activities independent of report selection", () => {
+  const historic = Object.freeze(record({ id: "historical" }));
+  const custom = record({
+    id: "manual",
+    task: { name: "Other", custom: "Survey" },
+  });
+  const survey = record({ id: "survey", task: { name: "Survey", custom: "" } });
+  const { rows } = inspectionRows([historic, custom, survey], { kind: "all" });
+  expect(rows.map((r) => r.fieldActivity)).toEqual([
+    "Inspection",
+    "Survey",
+    "Survey",
+  ]);
+  expect(rows[1].customActivity).toBe(true);
+  expect(rows[2].customActivity).toBeUndefined();
+  expect(historic.task).toBeUndefined();
+});

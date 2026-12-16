@@ -31,7 +31,45 @@ export async function allRecords(): Promise<RecordItem[]> {
   );
 }
 export async function saveRecord(record: RecordItem) {
-  await (await database()).put("records", record);
+  // Preserve provenance on the generic update path. New captures use add() below.
+  const tx = (await database()).transaction("records", "readwrite");
+  try {
+    const previous: RecordItem | undefined = await tx.store.get(record.id);
+    let next = record;
+    if (previous) {
+      const before = previous.location;
+      const after = record.location;
+      const changed =
+        before?.latitude !== after?.latitude ||
+        before?.longitude !== after?.longitude ||
+        before?.accuracy !== after?.accuracy;
+      next = {
+        ...record,
+        task: previous.task,
+        gpsEvidence: previous.gpsEvidence,
+        locationEdits: previous.locationEdits,
+      };
+      if (changed) {
+        next.gpsEvidence = { source: "manual", manuallyEdited: true };
+        next.locationEdits = [
+          ...(previous.locationEdits ?? []),
+          {
+            kind: "location-edited",
+            at: new Date().toISOString(),
+            before,
+            after,
+            previousSource: previous.gpsEvidence?.source,
+            previousFixAt: previous.gpsEvidence?.fixedAt,
+          },
+        ];
+      }
+    }
+    await tx.store.put(next);
+    await tx.done;
+  } catch (error) {
+    await tx.done.catch(() => {});
+    throw error;
+  }
 }
 export async function removeRecord(id: string) {
   await (await database()).delete("records", id);

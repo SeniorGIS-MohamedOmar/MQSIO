@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { INSPECTION_SETTINGS_KEY, readInspectionSettings } from "./data";
-export default function InspectionSettings() {
+export default function InspectionSettings({ ar }: { ar: boolean }) {
   const [settings, setSettings] = useState(readInspectionSettings);
   const [error, setError] = useState("");
   function updateSettings(next: typeof settings) {
@@ -10,7 +10,9 @@ export default function InspectionSettings() {
       setError("");
     } catch {
       setError(
-        "Report settings could not be saved. Existing saved settings have not been cleared.",
+        ar
+          ? "تعذر حفظ إعدادات التقرير. الإعدادات السابقة محفوظة."
+          : "Report settings could not be saved. Existing saved settings have not been cleared.",
       );
     }
   }
@@ -18,18 +20,23 @@ export default function InspectionSettings() {
   return (
     <section className="card">
       <div className="section-heading">
-        <h2>Inspection report settings</h2>
+        <h2>{ar ? "إعدادات التقرير" : "Inspection report settings"}</h2>
       </div>
-      <p className="subtext">Preparer details for inspection reports.</p>
+      <p className="subtext">
+        {ar
+          ? "بيانات مُعد التقرير."
+          : "Preparer details for inspection reports."}
+      </p>
       {(
         [
-          ["preparedBy", "Prepared By"],
-          ["jobTitle", "Job Title"],
+          ["preparedBy", ar ? "إعداد" : "Prepared By"],
+          ["jobTitle", ar ? "المسمى الوظيفي" : "Job Title"],
         ] as const
       ).map(([key, label]) => (
         <label key={key}>
           {label}
           <input
+            dir="auto"
             maxLength={120}
             value={settings[key]}
             onChange={(e) =>
