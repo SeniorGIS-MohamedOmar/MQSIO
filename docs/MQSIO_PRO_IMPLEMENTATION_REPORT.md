@@ -1,3 +1,39 @@
+# MQSIO PRO | Independent modules for engineering review
+
+[Issue #5](https://github.com/SeniorGIS-MohamedOmar/geocamera./issues/5) and [coordination #1](https://github.com/SeniorGIS-MohamedOmar/geocamera./issues/1) govern this update to [draft #2](https://github.com/SeniorGIS-MohamedOmar/geocamera./pull/2). This section supersedes the historical snapshots below. No edition or release acceptance is claimed.
+
+Work resumed at 76d71f446ab858326a0fbb3dec8c0745ae41a36b on feature/mqsio-pro-v1 in /workspace/work/pro. Implementation tip af273987b822be2819ca28fbd55d297efbe39eae precedes this report. Common baseline with inspected PLUS 7813c9cadbbb0cb9b8602ad9284a967f08a61f89 is 568805b2adccefe3404a7686b08b077609428bd2. No integration occurred. Requirements 99a675b were unchanged. No shared modules, storage, dependencies, service workers or existing tests were edited.
+
+## Delta and acceptance
+
+| Scope | Implemented independently | Remaining gates |
+|---|---|---|
+| PRO-001 | Checked PLUS contracts and ancestry | Verified Standard and PLUS acceptance, reviewed integration and regression |
+| PRO-002 | GPX 1.1 waypoints and GeoJSON companion. Missing fixes are listed and remain in the companion. Reject +180 longitude per GPX limits | Package actual media, UI, eight remaining formats and independent reader checks |
+| PRO-003/004 | Pure project-scoped profiles, reusable group expansion, per-session additions/exclusions, explicit grants, Instant/Batch/Hybrid triggers, report approval, saved-file and package scope checks | Profile editor, secure storage, group management UI, trigger wiring, authorization service and transport |
+| PRO-005 | Stable job keys and per-job transition audit, authorization recheck, uncertain outcome reconciliation and matched receipt reference | Durable queue, provider-authenticated events, controlled retries, secure links, revocation and live tests. Caller must supply current grants and immutable file identities |
+| Backup | Compare supplied SHA-256 observations per destination, isolate conflicts and unavailable states | Independent local and remote hashing verification via approved adapters, persistence and upload |
+| Privacy | Manual opaque masks on decoded PNG/JPEG, separate PNG and internal transformation record | Human review UI, candidate detection, recipient policies, broader leakage tests and video. Never distribute automatically |
+| PRO-006 | Corrected schema from #11, editable drafts, empty preview, eight reusable JSON templates, ordered rows, ten typed field checks, linked source and frame references, review decisions, CSV plus audit JSON | User interface, source registry and ingestion, trusted reviewer identity, tamper-resistant persistence, model analysis, calibration and report integration. The pure API trusts its caller for provenance and authorization |
+| Asset QR and timeline | Previous isolated contracts retained | Registry, camera and timeline integration pending |
+| Identity and enhancement | Existing branding unchanged. Enhancement deferred | Approved binary and integration remain pending |
+
+No model was invoked. No AI accuracy, external delivery, live backup, physical device, performance or licensing acceptance is claimed. No paid service, original-data rewrite, unauthorized feature, merge or deployment command. Provider and privacy gates from the preflight remain in force.
+
+## Evidence
+
+- Checked out #11 candidates separately. Strict TypeScript reproduced TS7006 at extractionSchema.ts line 54 on c5410ed. On 83b0f7f8eac31a6a1297097e2523f1c2ad1c4ae4 the build and all 97 tests passed. Adopted both files byte-for-byte without merging. The exact remote preview failure was not verified from logs.
+- Current npm run build passed including TypeScript. npm test passed 127/127 across 19 suites. Tests use synthetic data. The new modules are outside the application entry graph.
+- Chromium inherited E2E passed 39/39. Separately, e2e/pro-redaction.spec.ts passed 1/1 on Chromium with a synthetic JPEG, embedded comment, decoded original and masked pixel checks, and invalid bounds. These runs do not exercise a connected PRO UI.
+- Default Linux Playwright WebKit 13 passed, 3 failed while seeding IndexedDB before recovery assertions. A separate persistent-context probe wrote a Blob and read it after reopening. Repeated the three failing test bodies in isolated fresh persistent profiles via launchPersistentContext with the same viewport, geolocation and blocked workers. All three passed in that diagnostic only. Original suite unchanged. Do not infer Safari acceptance or clear user storage.
+- Independent lxml validation against Topografix GPX 1.1 XSD passed on a synthetic export. GDAL ogrinfo read one waypoint at (-0.00000012, 24.7), UTC 09:00, escaped ID A&1 and encoded Arabic relative link. No elevation or accuracy-derived dilution was fabricated.
+
+## Change inventory and withdrawal
+
+New files under src/pro are audit.ts, audit.test.ts, backup.ts, builder.ts, builder.test.ts, delivery.ts, delivery.test.ts, extractionSchema.ts, extractionSchema.test.ts, gpx.ts, gpx.test.ts, redaction.ts, review.ts, review.test.ts and templates.ts. Also added e2e/pro-redaction.spec.ts and updated this report. To reproduce the exact delta use git diff --stat 76d71f4 HEAD. To withdraw, retain the draft and branch for review and use 76d71f4 in a separate checkout. No schema or evidence rollback required.
+
+---
+
 # MQSIO PRO | Parallel development handoff
 
 [Coordination #1](https://github.com/SeniorGIS-MohamedOmar/geocamera./issues/1) permits isolated development while inheritance is pending. [Draft PR #2](https://github.com/SeniorGIS-MohamedOmar/geocamera./pull/2) is for engineering review only. The dated preflight observations below describe the earlier repository snapshot. This section supersedes them for current status.
