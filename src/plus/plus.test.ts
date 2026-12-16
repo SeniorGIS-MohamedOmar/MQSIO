@@ -143,3 +143,32 @@ it.each(["zip", "kmz"] as const)("round trips %s", async (format) => {
 it("refuses over-budget input", async () => {
   await expect(archive([a], pairs, labels, "zip", 1)).rejects.toThrow("budget");
 });
+
+import { approvedText, confirm, edit, transcript } from "./voice";
+it("requires confirmation after correction and binds text to one observation", () => {
+  const failed = transcript(a, "ar", null);
+  expect(() => confirm(failed)).toThrow();
+  const corrected = edit(failed, "مضخة A-03 / 12.50");
+  expect(() => approvedText(corrected, a)).toThrow();
+  const done = confirm(corrected);
+  expect(approvedText(done, a)).toBe("مضخة A-03 / 12.50");
+  expect(() => approvedText(done, b)).toThrow();
+  expect(() => approvedText(edit(done, "new"), a)).toThrow();
+});
+
+import { savePreference, loadPreference, observationLabels } from "./report";
+it("round trips independent preferences and offline labels without changing app settings", () => {
+  const store = new Map<string, string>();
+  const storage = {
+    setItem: (k: string, v: string) => store.set(k, v),
+    getItem: (k: string) => store.get(k) ?? null,
+  };
+  for (const language of languages) {
+    savePreference(storage, { mode: "fixed", language });
+    const effective = reportLocale("en", loadPreference(storage));
+    expect(effective.language).toBe(language);
+    expect(new Set(Object.values(observationLabels(language))).size).toBe(4);
+  }
+  savePreference(storage, { mode: "app" });
+  expect(reportLocale("ar", loadPreference(storage)).language).toBe("ar");
+});
