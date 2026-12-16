@@ -449,6 +449,14 @@ input:focus {
   color: #795d67;
   font-weight: 500;
 }
+.developer-signature {
+  margin: 0 6%;
+  padding: 0 0 6px;
+  text-align: left;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #795d67;
+}
 footer {
   display: flex;
   justify-content: space-between;
@@ -662,6 +670,7 @@ footer b {
 .report-options label {
   min-width: 0;
 }
+.card select,
 .report-options select {
   font: inherit;
   font-size: 12px;
@@ -774,4 +783,32 @@ footer b {
   color: #72505e;
   font-size: 10px;
   margin-top: 14px;
+}
+
+.language-confirm {
+  max-width: 440px;
+  margin: 10vh auto;
+  padding: 16px;
+}
+.language-confirm button {
+  margin-top: 16px;
+}
+.logo-options input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
+  margin-inline-end: 8px;
+}
+.logo-options input[type="file"] {
+  max-width: 100%;
+  height: auto;
+}
+[dir="rtl"] .utm,
+[dir="rtl"] .accuracy bdi {
+  direction: ltr;
+}
+[dir="rtl"] .card {
+  letter-spacing: normal;
+}
+.inspection-export .subtext {
+  overflow-wrap: anywhere;
 }

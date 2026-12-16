@@ -1,3 +1,4 @@
+import { initialLanguage } from "./standard";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
 declare global {
@@ -10,18 +11,31 @@ declare global {
   }
 }
 export function StartupRecovery() {
+  const ar = initialLanguage() === "ar";
   return (
-    <section className="startup-recovery" role="alert">
+    <section
+      dir={ar ? "rtl" : "ltr"}
+      lang={ar ? "ar" : "en"}
+      className="startup-recovery"
+      role="alert"
+    >
       <img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS" />
-      <h1>MQSIO could not start</h1>
-      <p>Your saved photos, videos and settings have not been cleared.</p>
+      <h1>{ar ? "تعذر تشغيل MQSIO" : "MQSIO could not start"}</h1>
       <p>
-        Retry startup, or check for an application update. Keep this browser
-        profile to access its existing records.
+        {ar
+          ? "لم تُحذف الصور أو مقاطع الفيديو أو الإعدادات."
+          : "Your saved photos, videos and settings have not been cleared."}
       </p>
-      <button onClick={() => window.location.reload()}>Retry Startup</button>
+      <p>
+        {ar
+          ? "أعد التشغيل أو تحقق من التحديثات. احتفظ بملف المتصفح للوصول إلى سجلاتك."
+          : "Retry startup, or check for an application update. Keep this browser profile to access its existing records."}
+      </p>
+      <button onClick={() => window.location.reload()}>
+        {ar ? "إعادة التشغيل" : "Retry Startup"}
+      </button>
       <button onClick={() => window.GeoCameraStartup?.update()}>
-        Check for Update
+        {ar ? "التحقق من تحديث" : "Check for Update"}
       </button>
     </section>
   );
