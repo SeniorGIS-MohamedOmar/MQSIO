@@ -1,3 +1,5 @@
+import { comparisonStatus } from "./session";
+import { t } from "./i18n";
 import { indexEvidence, located, type Evidence, type Pair } from "./evidence";
 import {
   reportLocale,
@@ -137,7 +139,7 @@ export function ComparisonReport(input: ComparisonInput) {
               )}
             {pair && (
               <div>
-                <bdi>{pair.id}</bdi>
+                <bdi>{pair.id}</bdi> {comparisonStatus(pair, language)}
                 {!pair.after && (
                   <>
                     {" "}
@@ -147,7 +149,14 @@ export function ComparisonReport(input: ComparisonInput) {
               </div>
             )}
             <div style={{ display: "flex", gap: "5mm" }}>
-              {observation(r, pair ? labels.before : undefined)}
+              {observation(
+                r,
+                pair
+                  ? labels.before
+                  : r.plus?.phase === "after"
+                    ? labels.after + " · " + t(language, "Review required")
+                    : undefined,
+              )}
               {pair?.after &&
                 observation(records.get(pair.after)!, labels.after)}
             </div>

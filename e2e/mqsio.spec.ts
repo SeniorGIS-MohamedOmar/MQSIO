@@ -36,20 +36,20 @@ async function photo(page: Page, count: number) {
   ).toBeVisible();
 }
 
-test("MQSIO manifest, icons, launch and recovery use the approved artwork", async ({
+test("PLUS manifest preserves original MQSIO artwork pending approved PNG", async ({
   page,
   request,
 }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("MQSIO — GIS FIELD TOOLS");
+  await expect(page).toHaveTitle("MQSIO PLUS — GIS FIELD TOOLS");
   await expect(page.locator(".brand")).toContainText("MQSIO");
   await expect(page.locator(".brand small")).toHaveText("GIS FIELD TOOLS");
   const manifest = await (await request.get("/manifest.webmanifest")).json();
-  expect(manifest.name).toBe("MQSIO");
-  expect(manifest.short_name).toBe("MQSIO");
+  expect(manifest.name).toBe("MQSIO PLUS");
+  expect(manifest.short_name).toBe("MQSIO PLUS");
   expect(manifest.start_url).toBe(".");
   expect(manifest.scope).toBe("/");
-  expect(manifest.theme_color).toBe("#681B35");
+  expect(manifest.theme_color).toBe("#0B5ED7");
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
     "href",
     "/mqsio-icon-180.png",

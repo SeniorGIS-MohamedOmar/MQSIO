@@ -86,3 +86,35 @@ it("covers all 15 languages with complete rows and supported device fallback", (
   expect(deviceLanguage("zh-CN")).toBe("zh-Hans");
   expect(deviceLanguage("nl-NL")).toBe("en");
 });
+
+import JSZip from "jszip";
+import { generateInspectionDocument } from "../inspection/generate";
+it.each(["xlsx", "docx"] as const)(
+  "allows video references only in an advanced %s report",
+  async (format) => {
+    const base = {
+      images: [],
+      rows: [],
+      scopeLabel: "day",
+      settings: { preparedBy: "", jobTitle: "" },
+      branding: {},
+    };
+    await expect(generateInspectionDocument(format, base)).rejects.toThrow();
+    const zip = await JSZip.loadAsync(
+      await generateInspectionDocument(format, {
+        ...base,
+        appendix: ["Video-17 · Pending After"],
+        signatures: ["Reviewed By · Test"],
+      }),
+    );
+    const text = await zip
+      .file(format === "xlsx" ? "xl/sharedStrings.xml" : "word/document.xml")!
+      .async("string");
+    expect(text).toContain("Video-17");
+    expect(text).toContain("Reviewed By");
+    if (format === "xlsx")
+      expect(await zip.file("xl/workbook.xml")!.async("string")).toContain(
+        "$H8",
+      );
+  },
+);

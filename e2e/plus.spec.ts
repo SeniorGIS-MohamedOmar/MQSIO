@@ -135,3 +135,81 @@ test("offline pending link across reload, localized report, review and real pack
   }
   expect(errors).toEqual([]);
 });
+test("PLUS video label survives encoding and a declined link retains both captures", async ({
+  page,
+}) => {
+  test.setTimeout(75000);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Enable camera" }).click();
+  await expect
+    .poll(() =>
+      page
+        .locator(".viewfinder video")
+        .evaluate((v: HTMLVideoElement) => v.videoWidth),
+    )
+    .toBeGreaterThan(0);
+  await page.getByTestId("phase").selectOption("before");
+  await page.getByRole("button", { name: "Video", exact: true }).click();
+  await page.getByLabel("Start recording").click();
+  await page.waitForTimeout(1800);
+  await page.getByLabel("Stop recording").click();
+  await expect(page.locator(".tabs")).toContainText("1");
+  await page.getByRole("button", { name: /Records 1/ }).click();
+  const v = page.locator(".record video");
+  const check = await v.evaluate(async (video: HTMLVideoElement) => {
+    video.muted = true;
+    await video.play();
+    await new Promise<void>((resolve) =>
+      video.requestVideoFrameCallback(() => resolve()),
+    );
+    video.pause();
+    const c = document.createElement("canvas");
+    c.width = video.videoWidth;
+    c.height = video.videoHeight;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(video, 0, 0);
+    const size = Math.max(8, Math.min(28, c.width / 48, c.height / 45));
+    const y = Math.floor(c.height - (8 * 1.3 + 1.4) * size + 2 * size);
+    const pixels = ctx.getImageData(0, y, c.width, Math.floor(size * 1.3)).data;
+    let ink = 0,
+      beyond = 0;
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i] > 140 && pixels[i + 1] > 140) {
+        if ((i / 4) % c.width < 6 * size) ink++;
+        else beyond++;
+      }
+    return { ink, beyond };
+  });
+  expect(check.ink).toBeGreaterThan(10);
+  expect(check.beyond).toBeLessThan(15);
+  const w = page.getByTestId("workbench");
+  await w.locator("summary").first().click();
+  for (const format of ["XLSX", "DOCX"]) {
+    const pending = page.waitForEvent("download", { timeout: 20000 });
+    await w.getByRole("button", { name: format, exact: true }).click();
+    const z = await JSZip.loadAsync(
+      await readFile(await (await pending).path()),
+    );
+    expect(
+      await z
+        .file(format === "DOCX" ? "word/document.xml" : "xl/sharedStrings.xml")!
+        .async("string"),
+    ).toContain("Pending After");
+  }
+  await page.getByRole("button", { name: "Camera", exact: true }).click();
+  await page.getByRole("button", { name: "Photo", exact: true }).click();
+  await page.getByTestId("phase").selectOption("after");
+  await page.getByTestId("target").selectOption({ index: 1 });
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByLabel("Capture photo").click();
+  await expect(page.locator(".tabs")).toContainText("2");
+  await page.reload();
+  await page.getByRole("button", { name: /Records 2/ }).click();
+  await expect(page.locator(".record")).toHaveCount(2);
+  await expect(page.locator(".record-info").last()).toContainText(
+    "Pending After",
+  );
+  await expect(page.locator(".record-info").first()).toContainText(
+    "Review required",
+  );
+});

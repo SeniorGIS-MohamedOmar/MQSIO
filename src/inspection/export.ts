@@ -1,3 +1,4 @@
+import { comparisonStatus, sessionData } from "../plus/session";
 import { activityLabel, t } from "../plus/i18n";
 import { observationLabels, type Language } from "../plus/report";
 import { defaults, loadLogo, type LogoChoices } from "./logos";
@@ -93,6 +94,7 @@ export async function exportInspectionReport(
   settings: InspectionSettings,
   options: {
     language?: Language;
+    advanced?: boolean;
     summary?: string;
     signatures?: string[];
     notes?: Record<string, string>;
@@ -103,7 +105,10 @@ export async function exportInspectionReport(
     onProgress?: (message: string) => void;
   } = {},
 ) {
-  const { rows, warnings } = inspectionRows(records, scope);
+  const { rows, warnings } =
+    options.advanced && !records.some((r) => r.kind === "photo")
+      ? { rows: [], warnings: [] }
+      : inspectionRows(records, scope);
   options.onProgress?.(
     options.ar ? "جارٍ تحميل الشعارات…" : "Loading approved report logos…",
   );
@@ -131,11 +136,53 @@ export async function exportInspectionReport(
   const byId = new Map(records.map((r) => [r.id, r]));
   const completed = new Set(records.map((r) => r.plus?.beforeId));
   const labels = observationLabels(lang);
+  const appendix: string[] = [];
+  if (options.advanced) {
+    const { items, pairs } = sessionData(records, lang);
+    for (const r of items) {
+      const pair = pairs.find((p) => p.before === r.id || p.after === r.id);
+      const label = r.plus?.phase ? labels[r.plus.phase] : "";
+      const status = pair
+        ? pair.after
+          ? comparisonStatus(pair, lang)
+          : labels.pending
+        : r.plus?.phase
+          ? t(lang, "Review required")
+          : "";
+      appendix.push(
+        [
+          pair?.id,
+          label,
+          status,
+          r.asset,
+          r.project,
+          r.stage,
+          r.activity,
+          r.id,
+          r.createdAt,
+          r.mime,
+          r.location
+            ? "WGS84 " +
+              r.location.latitude +
+              ", " +
+              r.location.longitude +
+              " ± " +
+              r.location.accuracy +
+              " m"
+            : "WGS84 —",
+          options.notes?.[r.id],
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
+    }
+  }
   const bytes = await writeDocument(
     format,
     {
       language: lang,
       summary: options.summary,
+      appendix,
       signatures: options.signatures,
       rows: rows.map(({ photo, ...metadata }) => {
         const r = byId.get(metadata.recordId)!;
@@ -148,7 +195,11 @@ export async function exportInspectionReport(
               : "";
         return {
           ...metadata,
-          detail: [status, phase ? r.asset : "", options.notes?.[r.id]]
+          detail: [
+            status,
+            phase ? r.asset : "",
+            options.advanced ? "" : options.notes?.[r.id],
+          ]
             .filter(Boolean)
             .join(" · "),
         };

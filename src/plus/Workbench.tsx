@@ -118,6 +118,7 @@ export function Workbench({
     return u;
   }
   const labels = observationLabels(lang);
+  const ui = observationLabels(language);
   const all = sessionData(records, lang);
   const scoped = all.items.filter((r) =>
     sessionOnly ? r.sessionId === session : scope === "all" || r.day === day,
@@ -152,6 +153,7 @@ export function Workbench({
   );
   const extra = () => ({
     language: lang,
+    advanced: true,
     ar: lang === "ar" || lang === "ur",
     task,
     logos,
@@ -235,7 +237,7 @@ export function Workbench({
           inspection: tr("Review required"),
           location: tr("Location"),
           accuracy: tr("Accuracy ±"),
-          "pending-after": labels.pending,
+          "pending-after": ui.pending,
           "image-advisory": tr("Photo"),
           observation: tr("Observation"),
         };
@@ -291,7 +293,7 @@ export function Workbench({
             [
               tr(hit.type === "identical" ? "Identical" : "Similar"),
               hit.paired
-                ? labels.before + " / " + labels.after
+                ? ui.before + " / " + ui.after
                 : hit.sameAsset
                   ? tr("Asset ID")
                   : "",
@@ -339,7 +341,19 @@ export function Workbench({
           });
         const budget = 192 * 1024 * 1024;
         let blob: Blob;
-        if (action === "pdf") blob = await pdf(budget);
+        if (action === "xlsx" || action === "docx") {
+          blob = (
+            await (
+              await import("../inspection/export")
+            ).exportInspectionReport(
+              items,
+              { kind: "all" },
+              action,
+              readInspectionSettings(),
+              extra(),
+            )
+          ).blob;
+        } else if (action === "pdf") blob = await pdf(budget);
         else if (action === "csv") blob = csv();
         else if (action === "kml")
           blob = new Blob([kml(items, pairs, labels)], {
@@ -350,11 +364,7 @@ export function Workbench({
           const attachments: Attachment[] = [];
           for (const format of formats) {
             if (format === "csv") continue;
-            const office = format === "xlsx" || format === "docx";
-            const subset = office
-              ? items.filter((r) => r.kind === "photo")
-              : items;
-            if (!subset.length) throw Error(tr("Photo"));
+
             const file =
               format === "pdf"
                 ? await pdf(budget)
@@ -374,7 +384,7 @@ export function Workbench({
             attachments.push({
               format,
               blob: file,
-              evidenceIds: subset.map((r) => r.id),
+              evidenceIds: items.map((r) => r.id),
             });
           }
           blob = new Blob(
@@ -465,7 +475,7 @@ export function Workbench({
               ))}
             </select>
             <small>
-              {items.length} · {labels.before} / {labels.after} ({pairs.length})
+              {items.length} · {ui.before} / {ui.after} ({pairs.length})
             </small>
             <label>
               {tr("Accuracy ±")} m
@@ -571,7 +581,7 @@ export function Workbench({
               <button disabled={disabled} onClick={() => execute("preview")}>
                 {tr("Preview")} / PDF
               </button>
-              {["pdf", "csv", "kml", "kmz"].map((k) => (
+              {["pdf", "xlsx", "docx", "csv", "kml", "kmz"].map((k) => (
                 <button key={k} disabled={disabled} onClick={() => execute(k)}>
                   {k.toUpperCase()}
                 </button>

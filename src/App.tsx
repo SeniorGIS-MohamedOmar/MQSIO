@@ -403,7 +403,15 @@ export default function App() {
         match.review || ambiguous ? "⚠ " + t(language, "Review required") : "",
       ].join("\n");
       if (confirm(prompt))
-        item = { ...item, plus: { ...item.plus!, beforeId: before.id } };
+        item = {
+          ...item,
+          plus: {
+            ...item.plus!,
+            beforeId: before.id,
+            tolerance: Number(tolerance),
+            reviewed: !!(match.review || ambiguous),
+          },
+        };
     }
     const linked = await saveCaptureRecord(item);
     try {

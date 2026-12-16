@@ -6,10 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#681B35" />
+    <meta name="theme-color" content="#0B5ED7" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="apple-touch-icon" sizes="180x180" href="/mqsio-icon-180.png" />
-    <meta name="apple-mobile-web-app-title" content="MQSIO" />
+    <meta name="apple-mobile-web-app-title" content="MQSIO PLUS" />
     <link
       rel="icon"
       type="image/png"
@@ -17,7 +17,7 @@
       href="/mqsio-icon-192.png"
     />
     <link rel="preload" as="image" href="/mqsio-full-logo.png" />
-    <title>MQSIO — GIS FIELD TOOLS</title>
+    <title>MQSIO PLUS — GIS FIELD TOOLS</title>
   </head>
   <body>
     <div id="root">
@@ -36,8 +36,8 @@
         align-items: center;
         justify-content: center;
         padding: 24px;
-        background: #f5eee9;
-        color: #681b35;
+        background: #e8f3ff;
+        color: #0b5ed7;
         font:
           15px/1.6 system-ui,
           sans-serif;
@@ -57,10 +57,10 @@
         margin: 8px 0;
       }
       .startup-recovery button {
-        border: 1px solid #681b35;
+        border: 1px solid #0b5ed7;
         border-radius: 7px;
-        background: #681b35;
-        color: #f5eee9;
+        background: #0b5ed7;
+        color: #e8f3ff;
         padding: 12px 20px;
         margin: 6px;
         font: inherit;
@@ -78,10 +78,21 @@
       (function () {
         var ready = false;
         var timer;
+        var recoveryLabels = /* PLUS_RECOVERY */ {};
+        function recoveryLocale() {
+          var value = navigator.language;
+          try { value = localStorage.getItem("mqsio-language") || value; } catch {}
+          var tag = value.toLowerCase().split("-")[0];
+          return /^zh-(tw|hk|hant)/i.test(value) ? "en" : tag;
+        }
+        function recoveryText(key) {
+          var i = "ar fr es de it pt ru zh ja tr hi ur id sw".split(" ").indexOf(recoveryLocale());
+          return (recoveryLabels[key] || [])[i];
+        }
         function useArabic() {
           try {
             var language = localStorage.getItem("mqsio-language");
-            if (language === "ar" || language === "en")
+            if (language)
               return language === "ar";
           } catch (error) {
             /* Recovery must also work with storage denied. */
@@ -102,20 +113,27 @@
           panel.innerHTML = ar
             ? '<img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS"><h1>تعذر تشغيل MQSIO</h1><p>لم تُحذف الصور أو مقاطع الفيديو أو الإعدادات.</p><p>أعد التشغيل أو تحقق من التحديثات. احتفظ بملف المتصفح للوصول إلى سجلاتك.</p>'
             : '<img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS"><h1>MQSIO could not start</h1><p>Your saved photos, videos and settings have not been cleared.</p><p>Retry startup, or check for an application update. Keep this browser profile to access its existing records.</p>';
+          if (!ar && recoveryText("Startup failed")) {
+            panel.lang = recoveryLocale();
+            panel.dir = panel.lang === "ur" ? "rtl" : "ltr";
+            panel.querySelector("h1").textContent = recoveryText("Startup failed");
+            panel.querySelector("p").textContent = recoveryText("Records preserved");
+            panel.querySelector("p:last-child").remove();
+          }
           var retry = document.createElement("button");
-          retry.textContent = ar ? "إعادة التشغيل" : "Retry Startup";
+          retry.textContent = ar ? "إعادة التشغيل" : recoveryText("Retry") || "Retry Startup";
           retry.onclick = function () {
             window.location.reload();
           };
           panel.appendChild(retry);
           var update = document.createElement("button");
-          update.textContent = ar ? "التحقق من تحديث" : "Check for Update";
+          update.textContent = ar ? "التحقق من تحديث" : recoveryText("Check for Update") || "Check for Update";
           update.onclick = checkForUpdate;
           panel.appendChild(update);
           if (error) {
             var details = document.createElement("details");
             var summary = document.createElement("summary");
-            summary.textContent = ar ? "التفاصيل التقنية" : "Technical details";
+            summary.textContent = ar ? "التفاصيل التقنية" : recoveryText("Details") || "Technical details";
             details.appendChild(summary);
             var description = document.createElement("p");
             description.textContent = String(error.message || error).slice(
@@ -139,12 +157,12 @@
           }
           status.textContent = ar
             ? "جارٍ البحث عن تحديث…"
-            : "Checking for an update…";
+            : recoveryText("Waiting") || "Checking for an update…";
           try {
             if (!navigator.serviceWorker) {
               status.textContent = ar
                 ? "اضغط إعادة التشغيل لتحميل التطبيق."
-                : "Use Retry Startup to reload the application.";
+                : recoveryText("Retry") || "Use Retry Startup to reload the application.";
               return;
             }
             navigator.serviceWorker
@@ -159,17 +177,17 @@
               .then(function () {
                 status.textContent = ar
                   ? "اكتمل التحقق. أعد التشغيل. سجلاتك محفوظة."
-                  : "Update check complete. Tap Retry Startup. Your records are unchanged.";
+                  : recoveryText("Retry") || "Update check complete. Tap Retry Startup. Your records are unchanged.";
               })
               .catch(function () {
                 status.textContent = ar
                   ? "تعذر التحقق. اتصل بالإنترنت وأعد المحاولة. سجلاتك محفوظة."
-                  : "The update check failed. Reconnect to the Internet and retry. Your records are unchanged.";
+                  : recoveryText("Error") || "The update check failed. Reconnect to the Internet and retry. Your records are unchanged.";
               });
           } catch (error) {
             status.textContent = ar
               ? "التحديث غير متاح. أعد التشغيل. سجلاتك محفوظة."
-              : "Updates are unavailable in this browser. Try Retry Startup. Your records are unchanged.";
+              : recoveryText("Error") || "Updates are unavailable in this browser. Try Retry Startup. Your records are unchanged.";
           }
         }
         window.GeoCameraStartup = {

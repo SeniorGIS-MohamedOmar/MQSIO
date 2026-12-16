@@ -31,6 +31,7 @@ export interface ReportLogo extends InspectionImage {
 export interface InspectionDocument {
   language?: Language;
   summary?: string;
+  appendix?: string[];
   signatures?: string[];
   rows: (Omit<InspectionRow, "photo"> & { detail?: string })[];
   images: InspectionImage[];
@@ -320,14 +321,19 @@ export async function generateInspectionXlsx(
   };
   final.alignment = { vertical: "middle", wrapText: true };
   sheet.getRow(end).height = 40;
-  sheet.pageSetup.printArea = `A1:H${end}`;
-  for (const line of [data.summary, ...(data.signatures ?? [])]) {
+
+  for (const line of [
+    data.summary,
+    ...(data.appendix ?? []),
+    ...(data.signatures ?? []),
+  ]) {
     if (!line) continue;
     const row = sheet.addRow([line]);
     sheet.mergeCells(row.number, 1, row.number, 8);
     row.height = Math.min(400, 22 + 16 * Math.ceil(line.length / 75));
     row.getCell(1).alignment = { wrapText: true, vertical: "middle" };
   }
+  sheet.pageSetup.printArea = `A1:H${sheet.rowCount}`;
   sheet.headerFooter.oddFooter = `&L${preparer(data)
     .replaceAll("&", "&&")
     .replace(/[\r\n]/g, " ")
@@ -598,7 +604,11 @@ export async function generateInspectionDocx(
             visuallyRightToLeft: data.ar,
             rows: [header, ...rows],
           }),
-          ...[data.summary, ...(data.signatures ?? [])]
+          ...[
+            data.summary,
+            ...(data.appendix ?? []),
+            ...(data.signatures ?? []),
+          ]
             .filter(Boolean)
             .map(
               (line) => new D.Paragraph({ bidirectional: data.ar, text: line }),
@@ -624,7 +634,10 @@ export async function generateInspectionDocument(
   format: InspectionFormat,
   data: InspectionDocument,
 ) {
-  if (!data.rows.length || data.rows.length !== data.images.length)
+  if (
+    (!data.rows.length && !data.appendix?.length) ||
+    data.rows.length !== data.images.length
+  )
     throw new Error(
       "The report must contain one embedded image for every photograph.",
     );

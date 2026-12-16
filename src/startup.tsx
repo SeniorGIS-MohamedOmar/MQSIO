@@ -27,14 +27,14 @@ export function StartupRecovery() {
           ? ar
             ? "تعذر تشغيل MQSIO"
             : "MQSIO could not start"
-          : t(language, "Error")}
+          : t(language, "Startup failed")}
       </h1>
       <p>
         {language === "en" || ar
           ? ar
             ? "لم تُحذف الصور أو مقاطع الفيديو أو الإعدادات."
             : "Your saved photos, videos and settings have not been cleared."
-          : t(language, "Local")}
+          : t(language, "Records preserved")}
       </p>
       <p>
         {language === "en" || ar

@@ -3,7 +3,14 @@ import type { Location, RecordItem } from "../domain";
 export type Evidence = Readonly<
   RecordItem & { sessionId: string; activity?: string }
 >;
-export type Pair = Readonly<{ id: string; before: string; after?: string }>;
+export type Pair = Readonly<{
+  id: string;
+  before: string;
+  after?: string;
+  distance?: number | null;
+  tolerance?: number;
+  review?: boolean;
+}>;
 export function indexEvidence(
   items: readonly Evidence[],
   pairs: readonly Pair[],

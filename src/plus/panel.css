@@ -218,3 +218,41 @@
 .plus-preview img {
   max-width: 100%;
 }
+.app .plus-panel label:has(> input[type="checkbox"]) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 26px;
+}
+.app .plus-panel input[type="checkbox"] {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.app .plus-panel fieldset {
+  padding: 0;
+}
+.app .plus-panel summary {
+  line-height: 1.5;
+}
+.plus-panel .plus-actions button {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.plus-panel .plus-actions {
+  margin-block: 14px;
+}
+.plus-edition .launch-screen {
+  background: #e8f3ff;
+}
+.plus-edition .launch-screen:after {
+  content: "MQSIO PLUS";
+  position: absolute;
+  bottom: 10vh;
+  font: 700 16px system-ui;
+  color: #0b5ed7;
+  letter-spacing: 0.12em;
+}

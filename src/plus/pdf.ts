@@ -1,3 +1,5 @@
+import { comparisonStatus } from "./session";
+import { t } from "./i18n";
 import type { ComparisonInput } from "./ComparisonReport";
 import { indexEvidence, located, type Evidence } from "./evidence";
 import { observationLabels, reportLocale, selectedSignatories } from "./report";
@@ -230,12 +232,14 @@ export async function comparisonPDF(input: ComparisonInput, budget: number) {
     if (pair?.after === r.id) continue;
     if (pair) {
       await space(pair.after ? 1330 : 680);
-      await text(pair.id, 21, true);
+      await text(pair.id + " · " + comparisonStatus(pair, language), 21, true);
     }
     await row(
       r,
       !pair
-        ? ""
+        ? r.plus?.phase === "after"
+          ? labels.after + " · " + t(language, "Review required")
+          : ""
         : pair.after
           ? labels.before
           : labels.before + " · " + labels.pending,
