@@ -23,6 +23,11 @@ export function indexEvidence(
   for (const p of pairs) {
     if (!p.id.trim() || ids.has(p.id)) throw Error("Invalid pair");
     ids.add(p.id);
+    const start = records.get(p.before),
+      end = p.after === undefined ? undefined : records.get(p.after);
+    if (start && end && Date.parse(end.createdAt) < Date.parse(start.createdAt))
+      throw Error("After precedes Before");
+
     for (const id of p.after === undefined ? [p.before] : [p.before, p.after]) {
       const r = records.get(id);
       if (!r || links.has(id) || r.project !== records.get(p.before)?.project)
@@ -83,7 +88,21 @@ export function associate(
   if (!p || p.after !== undefined || !r || links.has(after))
     throw Error("Unavailable evidence");
   const match = assess(records.get(p.before)!, r, tolerance);
-  if (decision !== "reviewed" && (decision !== "confirm" || match.review))
+  const ambiguous = pairs.some((other) => {
+    if (other.id === pairId || other.after !== undefined) return false;
+    const candidate = records.get(other.before)!;
+    if (
+      candidate.project !== r.project ||
+      Date.parse(candidate.createdAt) > Date.parse(r.createdAt)
+    )
+      return false;
+    const { distance } = assess(candidate, r, tolerance);
+    return distance !== null && distance <= tolerance;
+  });
+  if (
+    decision !== "reviewed" &&
+    (decision !== "confirm" || match.review || ambiguous)
+  )
     throw Error("Review required");
   return pairs.map((x) => (x === p ? { ...p, after } : x));
 }
