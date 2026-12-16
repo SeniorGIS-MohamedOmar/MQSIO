@@ -1,3 +1,33 @@
+# MQSIO PLUS v1 progress on draft #6
+
+**Independent implementation only. Standard inheritance and final integration remain blocked.** This update supersedes the historical handoffs below. No changes to shared modules, storage, main, PR #10 or deployment configuration.
+
+## Review boundary
+
+Work resumed from f8b044f523728cc3bab29202c8fd39170e0ae7c8 on feature/mqsio-plus-v1 in /workspace/plus. Provisional v2 base 568805b2adccefe3404a7686b08b077609428bd2. Tested code head 36ae84e5aa5a526c733f699d4451bd4c7184ca80. The following commit updates only this report. Requirements remain at 99a675b. Standard review 281903b has no verified inheritance approval. Keep the draft unmerged. For a separate rollback checkout use `git worktree add --detach ../plus-prior f8b044f`. No data rollback required.
+
+## Changes since f8b044f
+
+All paths below are under src/plus. The only other changed file is this report.
+
+- PLUS-002/003 and allocation 12. Reviewed PR #10 at e1e82ac in a detached checkout. Typecheck and 105/105 tests passed there, including 16 catalog tests. Applied only reportLabels.ts and reportLabels.test.ts in 648f764. No PR merge. Seven task labels and six signatory roles per language. Custom task text remains unchanged. Verify task keys against Standard and obtain translation review.
+- PLUS-005 and allocation 13. export.ts, integrity.ts and integrity.test.ts add archive verification against a trusted manifest digest, file inventory, media hashes, evidence links, selected report files and labeled derivatives. Relative image previews are included in KML descriptions. Tests cover missing, altered, extra and truncated content. This is an in-memory writer for application-generated files. The digest is checked during generation. Independent later verification needs an externally retained trusted digest. No authenticity guarantee, untrusted archive import or large-file memory qualification.
+- PLUS-004/005 and allocations 11/12. ComparisonReport.tsx and ComparisonReport.test.ts render printable reviewed content, paired or pending captures, separate timestamps and coordinates, optional local logos, photos, video references and signatories. Printing requires a host. No standalone PDF download or Office integration yet.
+- PLUS-004. evidence.ts, pairWorkflow.ts and pairWorkflow.test.ts require review of ambiguous matches, enforce chronology and support resuming pending links by project with revision conflict detection. Tested against an in-memory adapter. Standard must supply atomic durable storage and capture controls.
+- Allocation 03. dictation.ts and dictation.test.ts isolate user-initiated local recognition and review. No automatic model installation or network fallback. Mocked API tests only. Chromium reported no available on-device language out of 15. No microphone access or actual transcription tested.
+
+## Test results
+
+- npm test passed 150/150 across 17 files (90 PLUS and 60 existing). npm run build passed TypeScript and production bundling. No dependency changes.
+- Chromium regression passed 39/39 on the unchanged v2 application during development. Browser checks with synthetic images produced 15 single-page A4 PDFs with localized extractable headings and two decoded images each. Chromium decoded a generated PNG from both KMZ and ZIP using the KML description path, verified longitude first and computed a 64-bit difference hash on a gradient. No Google Earth, Office client, long-document pagination, native-device or full UI acceptance claimed.
+- Linux Playwright WebKit with original temporary contexts passed 13/16. Failures at startup-gps.spec.ts lines 89, 115 and 167 occurred in shared seeding. A minimal independent IndexedDB probe stored a string successfully but failed on Blob with UnknownError (Error preparing Blob/File data to be stored in object store). A fresh persistent profile stored both. A diagnostic copy using webkit.launchPersistentContext with a fresh temporary profile per test, service workers blocked and unchanged assertions passed 16/16. The repository suite remains unchanged. Confirm private-session behavior on actual Safari before release.
+
+## Open gates
+
+Pin and review a verified Standard commit before integration. PLUS-001 remains blocked. All other requirements are partial. Remaining work includes first-launch and full interface localization, report controls, Office and PDF delivery, durable pending workflow, capture labeling, real speech and device qualification, session/duplicate review UI, original logo binary and end-to-end testing. No PRO functionality, external processing or schema change was introduced.
+
+---
+
 # MQSIO PLUS v1 engineering handoff
 
 **Draft #6, tracking #1 and #4. Independent modules only.** The historical audit below predates the parallel protocol. No PLUS requirement has passed end-to-end acceptance.
