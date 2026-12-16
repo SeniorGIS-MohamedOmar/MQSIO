@@ -1,3 +1,29 @@
+# MQSIO PLUS v1 engineering handoff
+
+**Draft #6, tracking #1 and #4. Independent modules only.** The historical audit below predates the parallel protocol. No PLUS requirement has passed end-to-end acceptance.
+
+- Isolated worktree `/workspace/plus`, branch `feature/mqsio-plus-v1`. Original checkout `/workspace/repo` remains on audit commit 391cde7c75b2f7176aa3c71678e3e777fb4c6928, the direct branch point.
+- Provisional comparison base 568805b2adccefe3404a7686b08b077609428bd2 (v2). Implementation commits 49e1a11 and 245a5605f8698e5f18f60a9d29d7a7d723ebf496. The PR head includes this report update. No Standard branch was available for inheritance. Review, pin and test Standard before retargeting and integration.
+- Diff limited to this report and six new files in src/plus. No shared files, runtime imports from the app, migrations, deployment or service access. The existing application remains unchanged. To roll back, leave the draft unmerged and use the original checkout.
+
+| Scope | Isolated implementation | Remaining |
+|---|---|---|
+| PLUS-001 | Type-only reuse of RecordItem and Location | Verified Standard, shared integration and acceptance |
+| PLUS-002/003 | report.ts provides 15 sets of offline observation labels, direction, fixed/follow mode and a storage adapter | Full UI and template localization, first launch, device and rendering tests |
+| PLUS-004 | evidence.ts validates IDs, pairs, chronology on association, 5 m adjustable spherical distance and accuracy review. Caller supplies pair IDs and explicit decisions | Atomic persistence, restart, capture controls, labels on media and comparisons |
+| PLUS-005 and allocation 13 | export.ts creates KML, KMZ and ZIP with relative paths, SHA-256 checks, media reuse and ZIP Manifest.json | Earth compatibility, selected reports and derivatives, Office/PDF integration, streaming and memory qualification |
+| 01/02 | evidence.ts checks required items, GPS, pending pairs and image flags. review.ts compares SHA-256 and difference hashes with pair context | Review UI, actual quality analysis, browser decoding tests and worker scheduling. Pairwise comparison is quadratic. Unsupported visual decoding leaves exact matching only |
+| 03 | voice.ts requires transcript review, reapproval after edits and evidence binding | Permission, audio capture and verified local transcription. No provider selected |
+| 11/12 | report.ts groups and sorts evidence and filters signatories | Standard layout, report review, logo and signature rendering |
+
+## Verification
+
+89/89 unit tests passed including 29 in plus.test.ts. TypeScript and production build passed. Tests use synthetic bytes, an injected visual hash, supplied transcript text and in-memory preference storage. Archives were reopened with JSZip. No claim of Google Earth or real speech verification. In-memory archive limits cover input media and final bytes, not peak allocation.
+
+Browser regression on the unchanged v2 app during module development passed 39/39 Chromium and 13/16 WebKit. The same three seed failures described below recurred on WebKit with a temporary preview port and local libraries. No PLUS browser UI or physical device testing. Branding still requires the approved PNG. No PRO or deferred enhancement work.
+
+---
+
 # MQSIO PLUS v1 pre-flight report
 
 **Phase A blocked.** No validated Standard commit was found in SeniorGIS-MohamedOmar/geocamera. The available application is v2.0 at 568805b2adccefe3404a7686b08b077609428bd2. The initial clone was clean. Local rollback ref `audit/v2-568805b` points to that exact tree. This report is on local branch `audit/mqsio-plus-preflight`. No PLUS branch or product commit exists from this audit.
