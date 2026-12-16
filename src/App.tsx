@@ -807,6 +807,7 @@ export default function App() {
           </div>
         )}
       </main>
+      <p className="developer-signature" dir="ltr">SENIOR GIS : MOHAMED OMAR</p>
       <footer>
         <span>
           MQSIO <b>/</b> BUILT FOR THE FIELD
