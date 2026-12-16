@@ -85,8 +85,8 @@ function writeDocument(
     try {
       worker.postMessage({ format, data }, [
         ...data.images.map((image) => image.bytes.buffer as ArrayBuffer),
-        data.branding.gulf.bytes.buffer as ArrayBuffer,
-        data.branding.neom.bytes.buffer as ArrayBuffer,
+        ...[data.branding.gulf, data.branding.neom, data.branding.consultant]
+          .flatMap(logo => logo ? [logo.bytes.buffer as ArrayBuffer] : []),
       ]);
     } catch (error) {
       finish();

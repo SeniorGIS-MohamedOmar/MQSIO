@@ -12,9 +12,23 @@ export interface ReportLogo extends InspectionImage {}
 export interface InspectionDocument {
   rows: Omit<InspectionRow, "photo">[];
   images: InspectionImage[];
-  branding: { gulf: ReportLogo; neom: ReportLogo };
+  branding: { gulf?: ReportLogo; neom?: ReportLogo; consultant?: ReportLogo };
   settings: InspectionSettings;
   scopeLabel: string;
+}
+// Existing company/owner assets keep their established identity and placement.
+// The optional consultant is provided by the caller; never invent a logo.
+function reportLogos(branding: InspectionDocument["branding"]) {
+  return ([
+    { logo: branding.neom, label: "NEOM Nature Reserve" },
+    { logo: branding.consultant, label: "Consultant" },
+    { logo: branding.gulf, label: "Gulf Skyline" },
+  ]).flatMap(({ logo, label }) =>
+    logo && logo.bytes.byteLength > 0 &&
+    Number.isFinite(logo.width) && logo.width > 0 &&
+    Number.isFinite(logo.height) && logo.height > 0
+      ? [{ logo, label }] : [],
+  );
 }
 const burgundy = "681B35";
 const widths = [900, 1700, 1700, 1600, 1400, 1600, 5300, 1438];
@@ -74,10 +88,15 @@ export async function generateInspectionXlsx(
     views: [{ state: "frozen", ySplit: 4 }],
   });
   sheet.columns = [8, 15, 15, 14, 12, 15, 44, 13].map((width) => ({ width }));
-  sheet.mergeCells("A1:H2");
-  sheet.getRow(1).height = 34;
-  sheet.getRow(2).height = 34;
-  const title = sheet.getCell("A1");
+  const logos = reportLogos(data.branding);
+  const legacyHeader = logos.length === 2 &&
+    logos[0].logo === data.branding.neom &&
+    logos[1].logo === data.branding.gulf;
+  const separateLogoRow = logos.length > 0 && !legacyHeader;
+  sheet.mergeCells(separateLogoRow ? "A2:H2" : "A1:H2");
+  sheet.getRow(1).height = separateLogoRow ? 48 : logos.length ? 34 : 17;
+  sheet.getRow(2).height = logos.length ? 34 : 17;
+  const title = sheet.getCell(separateLogoRow ? "A2" : "A1");
   title.value = INSPECTION_TITLE;
   title.font = {
     name: "Calibri",
@@ -90,10 +109,13 @@ export async function generateInspectionXlsx(
     vertical: "middle",
     wrapText: true,
   };
-  for (const [logo, tl, maxWidth, maxHeight] of [
-    [data.branding.neom, pixelAnchor(0, 0, 48, 4), 76, 82],
-    [data.branding.gulf, pixelAnchor(6, 0, 203, 20), 190, 62],
-  ] as const) {
+  const placements = legacyHeader ? [
+    [logos[0].logo, pixelAnchor(0, 0, 48, 4), 76, 82],
+    [logos[1].logo, pixelAnchor(6, 0, 203, 20), 190, 62],
+  ] as const : logos.map(({ logo }, index) => [
+    logo, pixelAnchor([0, 3, 6][index], 0, 4, 4), 145, 56,
+  ] as const);
+  for (const [logo, tl, maxWidth, maxHeight] of placements) {
     const size = fitWithin(logo.width, logo.height, maxWidth, maxHeight);
     const id = book.addImage({
       base64: `data:image/png;base64,${base64(logo.bytes)}`,
@@ -242,7 +264,11 @@ export async function generateInspectionDocx(
     insideHorizontal: noBorder,
     insideVertical: noBorder,
   };
-  const brandHeader = new D.Table({
+  const logos = reportLogos(data.branding);
+  const legacyHeader = logos.length === 2 &&
+    logos[0].logo === data.branding.neom &&
+    logos[1].logo === data.branding.gulf;
+  const legacyBrandHeader = () => new D.Table({
     width: { size: 15638, type: D.WidthType.DXA },
     columnWidths: [3000, 9638, 3000],
     borders: noBorders,
@@ -257,7 +283,7 @@ export async function generateInspectionDocx(
                 alignment: D.AlignmentType.LEFT,
                 children: [
                   picture(
-                    data.branding.neom,
+                    logos[0].logo,
                     "png",
                     70,
                     76,
@@ -291,7 +317,7 @@ export async function generateInspectionDocx(
               new D.Paragraph({
                 alignment: D.AlignmentType.RIGHT,
                 children: [
-                  picture(data.branding.gulf, "png", 174, 70, "Gulf Skyline"),
+                  picture(logos[1].logo, "png", 174, 70, "Gulf Skyline"),
                 ],
               }),
             ],
@@ -300,6 +326,22 @@ export async function generateInspectionDocx(
       }),
     ],
   });
+  const titleParagraph = new D.Paragraph({
+    alignment: D.AlignmentType.CENTER,
+    children: [new D.TextRun({
+      text: INSPECTION_TITLE, bold: true, size: 30, color: burgundy,
+    })],
+  });
+  const brandHeader = legacyHeader ? [legacyBrandHeader()] : logos.length ? [
+    new D.Paragraph({
+      alignment: D.AlignmentType.CENTER,
+      children: logos.flatMap(({logo, label}, index) => [
+        ...(index ? [new D.TextRun("    ")] : []),
+        picture(logo, "png", 145, 54, label),
+      ]),
+    }),
+    titleParagraph,
+  ] : [titleParagraph];
   const header = new D.TableRow({
     tableHeader: true,
     cantSplit: true,
@@ -375,7 +417,7 @@ export async function generateInspectionDocx(
               orientation: D.PageOrientation.LANDSCAPE,
             },
             margin: {
-              top: 1800,
+              top: logos.length ? 1800 : 1100,
               bottom: 1000,
               left: 600,
               right: 600,
@@ -384,7 +426,7 @@ export async function generateInspectionDocx(
             },
           },
         },
-        headers: { default: new D.Header({ children: [brandHeader] }) },
+        headers: { default: new D.Header({ children: brandHeader }) },
         footers: {
           default: new D.Footer({
             children: [
