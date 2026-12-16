@@ -60,6 +60,11 @@ export function kml(
         loc.latitude +
         "</coordinates></Point>"
       : "";
+    const media = paths?.get(r.id);
+    const preview =
+      media && /^media\/[0-9a-f]{64}\.(jpg|png|webp)$/.test(media)
+        ? xml('<br/><img width="320" src="' + media + '"/>')
+        : "";
     // Descriptions are interpreted as HTML by Earth after XML decoding.
     return (
       "<Placemark><name>" +
@@ -72,6 +77,7 @@ export function kml(
             .join(" · "),
         ),
       ) +
+      preview +
       "</description><TimeStamp><when>" +
       new Date(r.createdAt).toISOString() +
       "</when></TimeStamp><ExtendedData>" +
@@ -154,6 +160,8 @@ export async function archive(
     const data = await f.blob.arrayBuffer(),
       sha256 = await digest(data);
     const labeled = f.format === "labeled";
+    if (labeled && !extensions.has(f.blob.type.split(";")[0]))
+      throw Error("Unsupported derivative type");
     const path = labeled
       ? "labeled/" + sha256 + "." + extensions.get(f.blob.type.split(";")[0])
       : "reports/report." + f.format;

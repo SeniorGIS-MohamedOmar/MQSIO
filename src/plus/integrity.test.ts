@@ -146,3 +146,9 @@ it.each([
     ),
   ).rejects.toThrow();
 });
+it("uses a packaged relative photo preview inside Earth descriptions", async () => {
+  const { z, m } = await fixture();
+  const doc = await z.file("doc.kml")!.async("string");
+  expect(doc).toContain('src="' + m.records[0].path + '"');
+  expect(doc).not.toContain("<img");
+});
