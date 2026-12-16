@@ -33,7 +33,7 @@ export function validateSchema(schema: ExtractionSchema): SchemaIssue[] {
     return issues;
   }
   const ids = new Set<string>();
-  schema.columns.forEach((column,i) => {
+  schema.columns.forEach((column: Column, i: number) => {
     const p = "columns." + i;
     if (!column || typeof column !== "object") {
       add(p,"Invalid column");
@@ -51,7 +51,7 @@ export function validateSchema(schema: ExtractionSchema): SchemaIssue[] {
     if (column.type === "category") {
       if (!Array.isArray(column.categories) || !column.categories.length ||
           !column.categories.every(nonblank) ||
-          new Set(column.categories.map(x => x.trim())).size !== column.categories.length)
+          new Set(column.categories.map((x: string) => x.trim())).size !== column.categories.length)
         add(p+".categories","Expected distinct nonempty categories");
     } else if (column.categories !== undefined) add(p+".categories","Categories only apply to category fields");
   });
