@@ -5,6 +5,16 @@ export default defineConfig({
   timeout: 45000,
   use: {
     browserName: "webkit",
+    // Existing regression suites start as returning users. Standard tests also exercise fresh profiles.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: "http://127.0.0.1:4173",
+          localStorage: [{ name: "mqsio-language", value: "en" }],
+        },
+      ],
+    },
     baseURL: "http://127.0.0.1:4173",
     viewport: { width: 390, height: 844 },
     permissions: ["geolocation"],
