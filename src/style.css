@@ -449,6 +449,14 @@ input:focus {
   color: #795d67;
   font-weight: 500;
 }
+.developer-signature {
+  margin: 0 6%;
+  padding: 0 0 6px;
+  text-align: left;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #795d67;
+}
 footer {
   display: flex;
   justify-content: space-between;
