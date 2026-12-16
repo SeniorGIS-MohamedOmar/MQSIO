@@ -1,0 +1,68 @@
+
+> geocamera@2.0.0 test:e2e
+> playwright test --workers=3
+
+[WebServer] (node:23148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23161) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 44 tests using 3 workers
+
+(node:23219) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23221) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/gps-diagnostics.spec.ts:66:3 › diagnostics are absent and normal GPS behavior is unchanged at / (2.5s)
+  ✓   4 e2e/gps-diagnostics.spec.ts:66:3 › diagnostics are absent and normal GPS behavior is unchanged at /?gps_debug=0 (1.8s)
+  ✓   2 e2e/identifiers.spec.ts:35:1 › photos and videos share a padded sequence and reopening retains the next ID (4.9s)
+  ✓   5 e2e/gps-diagnostics.spec.ts:66:3 › diagnostics are absent and normal GPS behavior is unchanged at /?gps_debug=01 (2.0s)
+  ✓   6 e2e/identifiers.spec.ts:66:1 › alphabetic input stamps/saves 001 first and proposes 002, preserving later manual starting values (2.2s)
+  ✓   3 e2e/app.spec.ts:4:1 › captures media, restores records, exports a valid ZIP and starts offline (7.9s)
+  ✓   7 e2e/gps-diagnostics.spec.ts:101:1 › opt-in diagnostics capture decisions and timeout flags without coordinates, records, persistence or transmission (2.1s)
+  ✓   8 e2e/identifiers.spec.ts:90:1 › overlapping clicks and failed saves do not skip or duplicate identifiers (2.2s)
+  ✓   9 e2e/app.spec.ts:86:1 › reports unavailable camera without losing the interface (1.9s)
+  ✓  10 e2e/gps-diagnostics.spec.ts:256:1 › diagnostics are bounded in memory and stop collecting when the opt-in flag is removed (2.1s)
+  ✓  11 e2e/identifiers.spec.ts:133:1 › a starting identifier edited during photo encoding is not overwritten by the previous save (2.0s)
+  ✓  12 e2e/app.spec.ts:100:1 › shares WGS84 coordinates through the native share sheet (1.8s)
+  ✓  13 e2e/gps-diagnostics.spec.ts:284:1 › a cached success is logged as accepted data but stale visible state without changing recovery (1.7s)
+  ✓  16 e2e/mqsio.spec.ts:39:1 › MQSIO manifest, icons, launch and recovery use the approved artwork (1.3s)
+  ✓  14 e2e/identifiers.spec.ts:161:1 › a cancelled recording during startup recovery cannot advance the ID (2.3s)
+  ✓  17 e2e/mqsio.spec.ts:71:1 › place lookup is opt-in, cached and never substitutes stale city names (3.1s)
+  ✓  18 e2e/report-fit.spec.ts:4:1 › landscape and portrait photographs fill their original Excel/Word cells without cropping or overlap (4.0s)
+  ✓  20 e2e/standard.spec.ts:8:5 › ar-SA › confirm language, switch and reopen offline (774ms)
+  ✓  15 e2e/app.spec.ts:120:1 › exports actual stamped photographs into printable Excel and Word reports (6.8s)
+  ✓  19 e2e/mqsio.spec.ts:127:1 › no GPS and no internet still permit stamped photos and CSV plus ZIP export (2.7s)
+  ✓  21 e2e/standard.spec.ts:8:5 › en-GB › confirm language, switch and reopen offline (1.0s)
+  ✓  24 e2e/standard.spec.ts:8:5 › fr-FR › confirm language, switch and reopen offline (1.5s)
+  ✓  22 e2e/app.spec.ts:299:1 › handles an unreadable stored photograph without changing the library (3.9s)
+  ✓  26 e2e/startup-gps.spec.ts:89:1 › unavailable IndexedDB cannot strand startup; Retry Records restores access (3.4s)
+  ✓  27 e2e/startup-gps.spec.ts:115:1 › module failure shows recovery and reload preserves photos, videos and settings (3.6s)
+  ✓  28 e2e/startup-gps.spec.ts:136:1 › a stalled entry script reaches the independent startup watchdog (448ms)
+  ✓  23 e2e/mqsio.spec.ts:180:1 › video contains burned pixels and a changing clock, and expires stale GPS in the footage (10.9s)
+  ✓  29 e2e/startup-gps.spec.ts:151:1 › a React render exception shows recovery instead of the splash (553ms)
+  ✓  25 e2e/standard.spec.ts:46:1 › task snapshots, optional logos, GPS provenance and Arabic Office downloads (10.6s)
+  ✓  30 e2e/mqsio.spec.ts:316:1 › unsupported stamped-video capture warns explicitly and offers working stamped photos (2.7s)
+  ✓  32 e2e/standard.spec.ts:156:1 › Arabic recovery retries denied storage and preserves the confirmed task (2.0s)
+  ✓  31 e2e/startup-gps.spec.ts:167:1 › temporary settings read denial does not overwrite stored project or preparer details (3.5s)
+  ✓  34 e2e/startup-gps.spec.ts:187:1 › denied GPS does not block startup; Retry GPS obtains a real fix after permission changes (1.8s)
+  ✓  33 e2e/mqsio.spec.ts:342:1 › orientation change stops safely and saves a playable stamped partial clip (3.3s)
+  ✓  35 e2e/startup-gps.spec.ts:230:1 › GPS timeout and unavailable positioning can each be retried (2.0s)
+  ✓  36 e2e/startup-gps.spec.ts:271:1 › a synchronous GPS SecurityError is handled without crashing React (1.7s)
+  ✓  37 e2e/startup-gps.spec.ts:295:1 › stale GPS does not present a current fix (1.6s)
+  ✓  38 e2e/startup-gps.spec.ts:322:1 › missing geolocation API leaves the camera usable (1.7s)
+  ✓  39 e2e/startup-gps.spec.ts:335:1 › GPS is requested only after the branded splash has closed (1.6s)
+  ✓  40 e2e/startup-gps.spec.ts:361:1 › Retry GPS requests maximumAge zero, coalesces clicks and ignores cancelled watch callbacks (1.9s)
+  ✓  41 e2e/startup-gps.spec.ts:450:1 › a stale fix gets one controlled refresh; cached fixes and denial never cause an automatic retry loop (1.7s)
+  ✓  42 e2e/startup-gps.spec.ts:517:1 › automatic fresh recovery keeps the watch, and a timed-out request cannot later overwrite GPS state (1.7s)
+  ✓  43 e2e/startup-gps.spec.ts:594:3 › Apple timestamps stay fresh through watch and Retry GPS, preserve ordering and expire at 60 seconds (1.8s)
+  ✓  44 e2e/startup-gps.spec.ts:594:3 › Unix timestamps stay fresh through watch and Retry GPS, preserve ordering and expire at 60 seconds (1.7s)
+
+  44 passed (55.4s)
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

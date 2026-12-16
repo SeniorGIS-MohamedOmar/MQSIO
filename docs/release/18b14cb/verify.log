@@ -1,0 +1,15 @@
+PASS Valid JSON web app manifest
+PASS Standard app identity
+PASS Standalone launch preference
+PASS Approved burgundy theme
+PASS Root start URL
+PASS HTML manifest reference
+PASS Apple touch icon reference
+PASS Generated service worker
+PASS mqsio-icon-180.png PNG dimensions
+PASS mqsio-icon-192.png PNG dimensions
+PASS mqsio-icon-192.png manifest entry
+PASS mqsio-icon-512.png PNG dimensions
+PASS mqsio-icon-512.png manifest entry
+PASS Bundled MQSIO logo
+Static artifact checks passed; runtime, device, signing and store gates remain separate.

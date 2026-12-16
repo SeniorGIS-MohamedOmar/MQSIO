@@ -1,0 +1,21 @@
+Error: Download failed: server returned code 403 body 'Domain forbidden'. URL: https://cdn.playwright.dev/builds/webkit/2370/webkit-debian-13.zip
+Error: Download failed: server returned code 403 body 'Domain forbidden'. URL: https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2370/webkit-debian-13.zip
+Error: Download failed: server returned code 403 body 'Domain forbidden'. URL: https://playwright.download.prss.microsoft.com/dbazure/download/playwright/builds/webkit/2370/webkit-debian-13.zip
+    Error: browserType.launch: Executable doesn't exist at /workspace/.geo-browsers/webkit-2370/pw_run.sh
+  16 failed
+    e2e/startup-gps.spec.ts:89:1 › unavailable IndexedDB cannot strand startup; Retry Records restores access
+    e2e/startup-gps.spec.ts:115:1 › module failure shows recovery and reload preserves photos, videos and settings
+    e2e/startup-gps.spec.ts:136:1 › a stalled entry script reaches the independent startup watchdog
+    e2e/startup-gps.spec.ts:151:1 › a React render exception shows recovery instead of the splash ──
+    e2e/startup-gps.spec.ts:167:1 › temporary settings read denial does not overwrite stored project or preparer details
+    e2e/startup-gps.spec.ts:187:1 › denied GPS does not block startup; Retry GPS obtains a real fix after permission changes
+    e2e/startup-gps.spec.ts:230:1 › GPS timeout and unavailable positioning can each be retried ────
+    e2e/startup-gps.spec.ts:271:1 › a synchronous GPS SecurityError is handled without crashing React
+    e2e/startup-gps.spec.ts:295:1 › stale GPS does not present a current fix ───────────────────────
+    e2e/startup-gps.spec.ts:322:1 › missing geolocation API leaves the camera usable ───────────────
+    e2e/startup-gps.spec.ts:335:1 › GPS is requested only after the branded splash has closed ──────
+    e2e/startup-gps.spec.ts:361:1 › Retry GPS requests maximumAge zero, coalesces clicks and ignores cancelled watch callbacks
+    e2e/startup-gps.spec.ts:450:1 › a stale fix gets one controlled refresh; cached fixes and denial never cause an automatic retry loop
+    e2e/startup-gps.spec.ts:517:1 › automatic fresh recovery keeps the watch, and a timed-out request cannot later overwrite GPS state
+    e2e/startup-gps.spec.ts:594:3 › Apple timestamps stay fresh through watch and Retry GPS, preserve ordering and expire at 60 seconds
+    e2e/startup-gps.spec.ts:594:3 › Unix timestamps stay fresh through watch and Retry GPS, preserve ordering and expire at 60 seconds
