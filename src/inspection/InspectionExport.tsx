@@ -22,8 +22,8 @@ export default function InspectionExport({
   onDownload,
 }: Props) {
   const [selected, setSelected] = useState({
-    gulf: true,
-    neom: true,
+    gulf: false,
+    neom: false,
     consultant: false,
   });
   const [logos, setLogos] = useState<LogoChoices>(defaults);
