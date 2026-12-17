@@ -123,6 +123,9 @@
           var retry = document.createElement("button");
           retry.textContent = ar ? "إعادة التشغيل" : recoveryText("Retry") || "Retry Startup";
           retry.onclick = function () {
+            try {
+              history.replaceState(Object.assign({},history.state,{mqsioRetry:true}),"");
+            } catch { /* Reload still works when history state is unavailable. */ }
             window.location.reload();
           };
           panel.appendChild(retry);

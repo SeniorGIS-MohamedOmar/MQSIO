@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/persistent-webkit";
 // Network-failure injection must reach the page rather than an existing SW cache.
 test.use({ serviceWorkers: "block" });
 async function started(page: Page) {
@@ -7,9 +8,18 @@ async function started(page: Page) {
     page.getByRole("heading", { name: "Field camera", exact: true }),
   ).toBeVisible();
 }
-async function seed(page: Page) {
-  await page.goto("/");
-  await started(page);
+async function seed(page: Page, cold = false) {
+  if (cold) {
+    // Persistent WebKit may reuse an already evaluated module despite routing.
+    // Create the v1 evidence store before the first application request.
+    await page.route("/__seed__", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<html></html>" }),
+    );
+    await page.goto("/__seed__");
+  } else {
+    await page.goto("/");
+    await started(page);
+  }
   await page.evaluate(async () => {
     localStorage.setItem(
       "geocamera-settings",
@@ -25,6 +35,8 @@ async function seed(page: Page) {
     );
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const r = indexedDB.open("geocamera", 1);
+      r.onupgradeneeded = () =>
+        r.result.createObjectStore("records", { keyPath: "id" });
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => reject(r.error);
     });
@@ -114,11 +126,18 @@ test("unavailable IndexedDB cannot strand startup; Retry Records restores access
 });
 test("module failure shows recovery and reload preserves photos, videos and settings", async ({
   page,
+  browserName,
 }) => {
-  await seed(page);
+  const cold = browserName === "webkit";
+  await seed(page, cold);
   const bundle = /\/assets\/App-[^/]+\.js$/;
-  await page.route(bundle, (route) => route.abort());
-  await page.reload();
+  await page.route(bundle, (route) =>
+    cold
+      ? route.fulfill({ status: 503, headers: { "Cache-Control": "no-store" } })
+      : route.abort(),
+  );
+  if (cold) await page.goto("/");
+  else await page.reload();
   await expect(
     page.getByRole("heading", { name: "MQSIO could not start" }),
   ).toBeVisible();

@@ -221,3 +221,23 @@ test("PLUS video label survives encoding and a declined link retains both captur
     "Review required",
   );
 });
+
+test("only an explicit startup retry bypasses a failed application URL", async ({
+  page,
+}) => {
+  const requests = new Set<string>();
+  await page.route(/\/assets\/App-[\w-]+\.js$/, (route) => {
+    requests.add(route.request().url());
+    return requests.size === 1 ? route.abort() : route.continue();
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "MQSIO could not start" }),
+  ).toBeVisible();
+  expect(requests.size).toBe(1);
+  await page.getByRole("button", { name: "Retry Startup" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Field camera", exact: true }),
+  ).toBeVisible();
+  expect(requests.size).toBe(2);
+});
