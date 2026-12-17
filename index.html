@@ -8,24 +8,36 @@
     />
     <meta name="theme-color" content="#0B5ED7" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/mqsio-icon-180.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/plus/icon-180.png" />
     <meta name="apple-mobile-web-app-title" content="MQSIO PLUS" />
     <link
       rel="icon"
       type="image/png"
-      sizes="192x192"
-      href="/mqsio-icon-192.png"
+      sizes="32x32"
+      href="/plus/favicon.png"
     />
-    <link rel="preload" as="image" href="/mqsio-full-logo.png" />
+    <link rel="preload" as="image" href="/plus/splash.png" />
     <title>MQSIO PLUS — GIS FIELD TOOLS</title>
   </head>
   <body>
     <div id="root">
       <div class="launch-screen" role="status" aria-label="Starting MQSIO">
-        <img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS" />
+        <img src="/plus/splash.png" alt="MQSIO PLUS — GIS FIELD TOOLS" />
       </div>
     </div>
     <style>
+      .launch-screen {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #e8f3ff;
+      }
+      .launch-screen img {
+        width: min(70vw, 320px);
+        max-height: 65vh;
+        object-fit: contain;
+      }
       .startup-recovery {
         position: fixed;
         inset: 0;
@@ -111,8 +123,8 @@
           panel.dir = ar ? "rtl" : "ltr";
           panel.lang = ar ? "ar" : "en";
           panel.innerHTML = ar
-            ? '<img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS"><h1>تعذر تشغيل MQSIO</h1><p>لم تُحذف الصور أو مقاطع الفيديو أو الإعدادات.</p><p>أعد التشغيل أو تحقق من التحديثات. احتفظ بملف المتصفح للوصول إلى سجلاتك.</p>'
-            : '<img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS"><h1>MQSIO could not start</h1><p>Your saved photos, videos and settings have not been cleared.</p><p>Retry startup, or check for an application update. Keep this browser profile to access its existing records.</p>';
+            ? '<img src="/plus/splash.png" alt="MQSIO PLUS — GIS FIELD TOOLS"><h1>تعذر تشغيل MQSIO</h1><p>لم تُحذف الصور أو مقاطع الفيديو أو الإعدادات.</p><p>أعد التشغيل أو تحقق من التحديثات. احتفظ بملف المتصفح للوصول إلى سجلاتك.</p>'
+            : '<img src="/plus/splash.png" alt="MQSIO PLUS — GIS FIELD TOOLS"><h1>MQSIO could not start</h1><p>Your saved photos, videos and settings have not been cleared.</p><p>Retry startup, or check for an application update. Keep this browser profile to access its existing records.</p>';
           if (!ar && recoveryText("Startup failed")) {
             panel.lang = recoveryLocale();
             panel.dir = panel.lang === "ur" ? "rtl" : "ltr";
@@ -233,7 +245,7 @@
 
     <noscript
       ><section class="startup-recovery">
-        <img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS" />
+        <img src="/plus/splash.png" alt="MQSIO PLUS — GIS FIELD TOOLS" />
         <h1>JavaScript is required</h1>
         <p>
           <span lang="ar" dir="rtl"

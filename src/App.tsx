@@ -646,19 +646,15 @@ export default function App() {
           }
         >
           <img
-            src="/mqsio-full-logo.png"
-            alt="MQSIO — GIS FIELD TOOLS"
+            src="/plus/splash.png"
+            alt="MQSIO PLUS — GIS FIELD TOOLS"
             onError={() => setLaunchVisible(false)}
           />
         </div>
       )}
       <header>
         <a className="brand" href="#">
-          <img className="brand-icon" src="/mqsio-icon-192.png" alt="" />
-          <span>
-            MQSIO <b className="plus-word">PLUS</b>
-            <small>GIS FIELD TOOLS</small>
-          </span>
+          <img src="/plus/header.png" alt="MQSIO PLUS — GIS FIELD TOOLS" />
         </a>
         <span className="version">v2.0</span>
       </header>

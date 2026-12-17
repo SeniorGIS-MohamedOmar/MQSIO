@@ -21,7 +21,7 @@ export function StartupRecovery() {
       className="startup-recovery"
       role="alert"
     >
-      <img src="/mqsio-full-logo.png" alt="MQSIO — GIS FIELD TOOLS" />
+      <img src="/plus/splash.png" alt="MQSIO PLUS — GIS FIELD TOOLS" />
       <h1>
         {language === "en" || ar
           ? ar

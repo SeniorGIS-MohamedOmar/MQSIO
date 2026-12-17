@@ -1,7 +1,3 @@
-.plus-word {
-  color: #0b5ed7;
-  font-size: 0.75em;
-}
 .plus-panel {
   box-sizing: border-box;
   min-width: 0;
@@ -144,27 +140,11 @@
   background: #e8f3ff;
   border-color: #c9dff7;
 }
-.plus-edition .brand,
 .plus-edition h1,
 .plus-edition h2,
 .plus-edition .tabs .active,
 .plus-edition .card label {
   color: #103f7c;
-}
-.plus-edition .brand small {
-  color: #18549e;
-}
-.plus-edition .plus-word {
-  display: inline-block;
-  transform: skew(-9deg);
-  font-size: 0.65em;
-  line-height: 1.3;
-  padding: 0 0.38em;
-  border-radius: 5px;
-  color: white;
-  background: #d85809;
-  font-style: italic;
-  letter-spacing: 0;
 }
 .plus-edition .tabs .active {
   border-color: #0b5ed7;
@@ -245,18 +225,6 @@
 .plus-panel .plus-actions {
   margin-block: 14px;
 }
-.plus-edition .launch-screen {
-  background: #e8f3ff;
-}
-.plus-edition .launch-screen:after {
-  content: "MQSIO PLUS";
-  position: absolute;
-  bottom: 10vh;
-  font: 700 16px system-ui;
-  color: #0b5ed7;
-  letter-spacing: 0.12em;
-}
-
 /* PLUS-only feedback and recovery controls; keep Standard's palette intact. */
 .plus-edition .message {
   background: #103f7c;

@@ -43,33 +43,16 @@ header {
   padding: 0 6%;
 }
 .brand {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  text-decoration: none;
-  color: #681b35;
-  font-family: Manrope, system-ui, sans-serif;
-  font-size: 25px;
-  font-weight: 800;
-  letter-spacing: -1px;
-}
-.brand-icon {
-  width: 44px;
-  height: 44px;
-  background: #681b35;
-  color: #f5eee9;
-  border-radius: 13px;
-  display: grid;
-  place-items: center;
-  font-size: 35px;
-  font-weight: 400;
-}
-.brand small {
   display: block;
-  font-family: "DM Sans", sans-serif;
-  font-size: 8px;
-  letter-spacing: 2.5px;
-  margin-top: 3px;
+  width: clamp(172px, 44vw, 248px);
+  max-width: calc(100% - 72px);
+}
+.brand img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 68px;
+  object-fit: contain;
 }
 .version {
   border: 1px solid #681b3530;
@@ -578,9 +561,6 @@ footer b {
   .card {
     padding: 20px;
   }
-  .brand {
-    font-size: 23px;
-  }
   .capture-controls {
     grid-template-columns: 1fr 65px 1fr;
   }
@@ -631,20 +611,9 @@ footer b {
 }
 
 .launch-screen {
-  position: fixed;
-  inset: 0;
   z-index: 100;
-  display: grid;
-  place-items: center;
-  background: #f5eee9;
   padding: max(24px, env(safe-area-inset-top)) 24px
     max(24px, env(safe-area-inset-bottom));
-}
-.launch-screen img {
-  display: block;
-  width: min(100%, 520px);
-  max-height: 85dvh;
-  object-fit: contain;
 }
 
 .inspection-export {
@@ -740,9 +709,6 @@ footer b {
   color: #681b35;
 }
 
-.brand-icon {
-  object-fit: contain;
-}
 .video-warning {
   margin-top: 16px;
   padding: 14px;

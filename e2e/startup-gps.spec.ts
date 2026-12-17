@@ -429,8 +429,8 @@ test("Retry GPS requests maximumAge zero, coalesces clicks and ignores cancelled
   await page.goto("/");
   await started(page);
   await expect(page.getByText("● GPS FIX")).toBeVisible();
-  await expect(page.locator(".brand small")).toHaveText("GIS FIELD TOOLS");
-  await expect(page.locator(".brand")).toContainText("MQSIO");
+  await expect(page.locator(".brand")).toHaveAccessibleName("MQSIO PLUS — GIS FIELD TOOLS");
+  await expect(page.locator(".brand img")).toHaveAttribute("src", "/plus/header.png");
   await page.getByRole("button", { name: "Retry GPS", exact: true }).click();
   await page.getByRole("button", { name: "Retry GPS", exact: true }).click();
   expect(

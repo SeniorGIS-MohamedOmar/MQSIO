@@ -36,14 +36,14 @@ async function photo(page: Page, count: number) {
   ).toBeVisible();
 }
 
-test("PLUS manifest preserves original MQSIO artwork pending approved PNG", async ({
+test("PLUS uses approved branding and installation icons", async ({
   page,
   request,
 }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("MQSIO PLUS — GIS FIELD TOOLS");
-  await expect(page.locator(".brand")).toContainText("MQSIO");
-  await expect(page.locator(".brand small")).toHaveText("GIS FIELD TOOLS");
+  await expect(page.locator(".brand")).toHaveAccessibleName("MQSIO PLUS — GIS FIELD TOOLS");
+  await expect(page.locator(".brand img")).toHaveAttribute("src", "/plus/header.png");
   const manifest = await (await request.get("/manifest.webmanifest")).json();
   expect(manifest.name).toBe("MQSIO PLUS");
   expect(manifest.short_name).toBe("MQSIO PLUS");
@@ -52,20 +52,33 @@ test("PLUS manifest preserves original MQSIO artwork pending approved PNG", asyn
   expect(manifest.theme_color).toBe("#0B5ED7");
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
     "href",
-    "/mqsio-icon-180.png",
+    "/plus/icon-180.png",
   );
   for (const size of [180, 192, 512]) {
     const dimensions = await page.evaluate(async (size) => {
       const image = new Image();
-      image.src = `/mqsio-icon-${size}.png`;
+      image.src = `/plus/icon-${size}.png`;
       await image.decode();
       return [image.naturalWidth, image.naturalHeight];
     }, size);
     expect(dimensions).toEqual([size, size]);
   }
-  expect(await readFile("public/mqsio-full-logo.png")).toEqual(
-    await readFile("صورة ChatGPT 5 نوفمبر 2026، 09_39_55 م.png"),
-  );
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/plus/favicon.png");
+  expect(manifest.icons.map((icon: {src: string}) => icon.src)).toEqual([
+    "plus/icon-192.png", "plus/icon-512.png", "plus/maskable-512.png",
+  ]);
+  expect(manifest.icons[2].purpose).toBe("maskable");
+  for (const name of ["header", "splash", "favicon", "maskable-512"]) {
+    const size = await page.evaluate(async name => {
+      const image = new Image();
+      image.src = "/plus/" + name + ".png";
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }, name);
+    if (name === "header") expect(size[0]).toBeGreaterThan(size[1]);
+    if (name === "favicon") expect(size).toEqual([32, 32]);
+    if (name === "maskable-512") expect(size).toEqual([512, 512]);
+  }
 });
 
 test("place lookup is opt-in, cached and never substitutes stale city names", async ({

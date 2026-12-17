@@ -34,7 +34,7 @@ export default defineConfig({
     },
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["mqsio-icon-180.png", "mqsio-full-logo.png"],
+      includeManifestIcons: false, // The Workbox PNG glob covers each PLUS asset once.
       manifest: {
         name: "MQSIO PLUS",
         short_name: "MQSIO PLUS",
@@ -45,22 +45,29 @@ export default defineConfig({
         start_url: ".",
         icons: [
           {
-            src: "mqsio-icon-192.png",
+            src: "plus/icon-192.png",
             sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "mqsio-icon-512.png",
+            src: "plus/icon-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
+          },
+          {
+            src: "plus/maskable-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
           },
         ],
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ["**/*.{js,css,html,svg,png}"],
+        globIgnores: ["mqsio-*.png", "geocamera-*.png"],
       },
     }),
   ],
