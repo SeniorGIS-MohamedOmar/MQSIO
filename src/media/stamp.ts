@@ -2,6 +2,7 @@ import { utm, type Location, type Settings } from "../domain";
 import type { PlaceNames } from "../places";
 export interface StampMetadata extends Settings, PlaceNames {
   location: Location | null;
+  plus?: import("../plus/session").CaptureInfo;
 }
 export function currentLocation(
   location: Location | null,
@@ -25,6 +26,7 @@ export function stampLines(meta: StampMetadata, date = new Date()): string[] {
     }
   return [
     `MQSIO · ${date.toLocaleDateString()} · ${date.toLocaleTimeString()}`,
+    ...(meta.plus?.label ? [meta.plus.label] : []),
     `Project: ${meta.project || "Unavailable"}`,
     `Stage: ${meta.stage || "Unavailable"} · Asset: ${meta.asset || "Unavailable"}`,
     p

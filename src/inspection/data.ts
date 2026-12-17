@@ -52,7 +52,8 @@ export interface InspectionRow {
   utmZone: string | null;
   date: string;
   time: string;
-  fieldActivity: "Inspection";
+  fieldActivity: string;
+  customActivity?: boolean;
   photo: Blob;
   stageNumber: string;
   recordId: string;
@@ -109,7 +110,9 @@ export function inspectionRows(
       utmZone: position ? `${position.zone}${position.hemisphere}` : null,
       date: r.day,
       time: date.toLocaleTimeString("en-GB", { hour12: false }),
-      fieldActivity: "Inspection",
+      fieldActivity:
+        r.task?.name === "Other" ? r.task.custom : r.task?.name || "Inspection",
+      ...(r.task?.name === "Other" ? { customActivity: true } : {}),
       photo: r.blob,
       stageNumber: r.stage,
       recordId: r.id,

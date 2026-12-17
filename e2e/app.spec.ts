@@ -157,6 +157,11 @@ test("exports actual stamped photographs into printable Excel and Word reports",
   await page.getByRole("button", { name: /^Records 9$/ }).click();
   const report = page.getByRole("region", { name: "Export Inspection Report" });
   await expect(report).toContainText("8 photographs");
+  await report.locator(".logo-options summary").click();
+  const logoChecks = report.locator(".logo-options input[type=checkbox]");
+  for (const checkbox of await logoChecks.all()) await expect(checkbox).not.toBeChecked();
+  await logoChecks.nth(0).check();
+  await logoChecks.nth(2).check();
   await page.getByLabel("Report records").selectOption("all");
   // Verify the entire new workflow can run offline once the PWA has cached its assets.
   await page.evaluate(async () => {

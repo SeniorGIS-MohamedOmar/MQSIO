@@ -36,36 +36,49 @@ async function photo(page: Page, count: number) {
   ).toBeVisible();
 }
 
-test("MQSIO manifest, icons, launch and recovery use the approved artwork", async ({
+test("PLUS uses approved branding and installation icons", async ({
   page,
   request,
 }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("MQSIO — GIS FIELD TOOLS");
-  await expect(page.locator(".brand")).toContainText("MQSIO");
-  await expect(page.locator(".brand small")).toHaveText("GIS FIELD TOOLS");
+  await expect(page).toHaveTitle("MQSIO PLUS — GIS FIELD TOOLS");
+  await expect(page.locator(".brand")).toHaveAccessibleName("MQSIO PLUS — GIS FIELD TOOLS");
+  await expect(page.locator(".brand img")).toHaveAttribute("src", "/plus/header.png");
   const manifest = await (await request.get("/manifest.webmanifest")).json();
-  expect(manifest.name).toBe("MQSIO");
-  expect(manifest.short_name).toBe("MQSIO");
+  expect(manifest.name).toBe("MQSIO PLUS");
+  expect(manifest.short_name).toBe("MQSIO PLUS");
   expect(manifest.start_url).toBe(".");
   expect(manifest.scope).toBe("/");
-  expect(manifest.theme_color).toBe("#681B35");
+  expect(manifest.theme_color).toBe("#0B5ED7");
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
     "href",
-    "/mqsio-icon-180.png",
+    "/plus/icon-180.png",
   );
   for (const size of [180, 192, 512]) {
     const dimensions = await page.evaluate(async (size) => {
       const image = new Image();
-      image.src = `/mqsio-icon-${size}.png`;
+      image.src = `/plus/icon-${size}.png`;
       await image.decode();
       return [image.naturalWidth, image.naturalHeight];
     }, size);
     expect(dimensions).toEqual([size, size]);
   }
-  expect(await readFile("public/mqsio-full-logo.png")).toEqual(
-    await readFile("صورة ChatGPT 5 نوفمبر 2026، 09_39_55 م.png"),
-  );
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/plus/favicon.png");
+  expect(manifest.icons.map((icon: {src: string}) => icon.src)).toEqual([
+    "plus/icon-192.png", "plus/icon-512.png", "plus/maskable-512.png",
+  ]);
+  expect(manifest.icons[2].purpose).toBe("maskable");
+  for (const name of ["header", "splash", "favicon", "maskable-512"]) {
+    const size = await page.evaluate(async name => {
+      const image = new Image();
+      image.src = "/plus/" + name + ".png";
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }, name);
+    if (name === "header") expect(size[0]).toBeGreaterThan(size[1]);
+    if (name === "favicon") expect(size).toEqual([32, 32]);
+    if (name === "maskable-512") expect(size).toEqual([512, 512]);
+  }
 });
 
 test("place lookup is opt-in, cached and never substitutes stale city names", async ({
@@ -359,4 +372,20 @@ test("orientation change stops safely and saves a playable stamped partial clip"
   await expect(
     page.getByRole("button", { name: "Start recording", exact: true }),
   ).toBeEnabled();
+});
+
+test("PLUS notification and recovery controls use the blue edition palette", async ({ page }) => {
+  await page.goto("/");
+  const retry = page.getByRole("button", { name: "Retry GPS", exact: true });
+  await expect(retry).toHaveCSS("background-color", "rgb(11, 94, 215)");
+  await camera(page);
+  await photo(page, 1);
+  const notice = page.locator(".plus-edition .message");
+  await expect(notice).toContainText("Photo saved on this device.");
+  await expect(notice).toHaveCSS("background-color", "rgb(16, 63, 124)");
+  await expect(notice).toHaveCSS("color", "rgb(255, 255, 255)");
+  const dismiss = notice.getByRole("button", { name: "Dismiss notification" });
+  await expect(dismiss).toHaveCSS("color", "rgb(255, 255, 255)");
+  await dismiss.click();
+  await expect(notice).toHaveCount(0);
 });

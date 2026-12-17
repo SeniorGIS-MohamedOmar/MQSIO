@@ -1,6 +1,7 @@
+import { activityLabel, t } from "../plus/i18n";
+import type { Language } from "../plus/report";
 import {
   INSPECTION_COLUMNS,
-  INSPECTION_TITLE,
   fitWithin,
   type InspectionRow,
   type InspectionSettings,
@@ -8,13 +9,55 @@ import {
 } from "./data";
 import type { InspectionImage } from "./images";
 import { excelPhotoLayout, wordPhotoLayout } from "./layout";
-export interface ReportLogo extends InspectionImage {}
+import { reportTitle, tasks, type Task } from "../standard";
+const arabicColumns = [
+  "رقم الصورة",
+  "UTM X",
+  "UTM Y",
+  "التاريخ",
+  "الوقت",
+  "النشاط الميداني",
+  "الصورة",
+  "رقم المرحلة",
+];
+function activity(r: InspectionDocument["rows"][number], ar?: boolean) {
+  return ar && !r.customActivity && Object.hasOwn(tasks, r.fieldActivity)
+    ? tasks[r.fieldActivity as keyof typeof tasks]
+    : r.fieldActivity;
+}
+export interface ReportLogo extends InspectionImage {
+  label?: string;
+}
 export interface InspectionDocument {
-  rows: Omit<InspectionRow, "photo">[];
+  language?: Language;
+  summary?: string;
+  appendix?: string[];
+  signatures?: string[];
+  rows: (Omit<InspectionRow, "photo"> & { detail?: string })[];
   images: InspectionImage[];
-  branding: { gulf: ReportLogo; neom: ReportLogo };
+  branding: { gulf?: ReportLogo; neom?: ReportLogo; consultant?: ReportLogo };
   settings: InspectionSettings;
   scopeLabel: string;
+  task?: Task;
+  ar?: boolean;
+}
+// Existing company/owner assets keep their established identity and placement.
+// The optional consultant is provided by the caller; never invent a logo.
+function reportLogos(branding: InspectionDocument["branding"]) {
+  return [
+    { logo: branding.neom, label: branding.neom?.label ?? "Owner" },
+    { logo: branding.consultant, label: "Consultant" },
+    { logo: branding.gulf, label: branding.gulf?.label ?? "Company" },
+  ].flatMap(({ logo, label }) =>
+    logo &&
+    logo.bytes.byteLength > 0 &&
+    Number.isFinite(logo.width) &&
+    logo.width > 0 &&
+    Number.isFinite(logo.height) &&
+    logo.height > 0
+      ? [{ logo, label }]
+      : [],
+  );
 }
 const burgundy = "681B35";
 const widths = [900, 1700, 1700, 1600, 1400, 1600, 5300, 1438];
@@ -42,9 +85,71 @@ function legend(data: InspectionDocument) {
   const missing = data.rows.filter(
     (r) => r.utmX === null || r.utmY === null,
   ).length;
+  if (other(data))
+    return [
+      data.scopeLabel,
+      data.rows.length + " " + t(other(data)!, "Photo"),
+      "WGS84 / UTM " + (zones.join(", ") || "—"),
+      missing ? missing + " " + t(other(data)!, "Unavailable") : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  if (data.ar)
+    return `${data.scopeLabel} · ${data.rows.length} صورة · WGS84 / UTM ${zones.join(", ") || "غير متاح"}${missing ? ` · ${missing} بلا إحداثيات (خانات فارغة)` : ""}`;
   return `${data.scopeLabel} · ${data.rows.length} photographs · WGS84 / UTM ${zones.join(", ") || "unavailable"}${missing ? ` · ${missing} photos without UTM (blank cells)` : ""}`;
 }
+function other(data: InspectionDocument) {
+  return data.language && data.language !== "en" && data.language !== "ar"
+    ? data.language
+    : null;
+}
+function titleOf(data: InspectionDocument) {
+  const l = other(data);
+  return l ? activityLabel(l, data.task) : reportTitle(data.task, data.ar);
+}
+function columns(data: InspectionDocument) {
+  const l = other(data);
+  return l
+    ? [
+        t(l, "Photo") + " #",
+        "UTM X",
+        "UTM Y",
+        t(l, "Record date"),
+        t(l, "Time"),
+        t(l, "Field task"),
+        t(l, "Photo"),
+        t(l, "Stage name"),
+      ]
+    : data.ar
+      ? arabicColumns
+      : [...INSPECTION_COLUMNS];
+}
+function rowText(
+  r: InspectionDocument["rows"][number],
+  data: InspectionDocument,
+) {
+  const lang = other(data);
+  const name =
+    lang && !r.customActivity && Object.hasOwn(tasks, r.fieldActivity)
+      ? activityLabel(lang, {
+          name: r.fieldActivity as keyof typeof tasks,
+          custom: "",
+        })
+      : activity(r, data.ar);
+  return [name, r.detail].filter(Boolean).join(" · ");
+}
 function preparer(data: InspectionDocument) {
+  const l = other(data);
+  return l
+    ? [
+        t(l, "Prepared By") + ": " + (data.settings.preparedBy || "—"),
+        t(l, "Job Title") + ": " + (data.settings.jobTitle || "—"),
+      ].join(" | ")
+    : standardPreparer(data);
+}
+function standardPreparer(data: InspectionDocument) {
+  if (data.ar)
+    return `إعداد: ${data.settings.preparedBy || "—"}   |   المسمى الوظيفي: ${data.settings.jobTitle || "—"}`;
   return `Prepared By: ${data.settings.preparedBy || "—"}   |   Job Title: ${data.settings.jobTitle || "—"}`;
 }
 export async function generateInspectionXlsx(
@@ -53,32 +158,49 @@ export async function generateInspectionXlsx(
   const ExcelJS = (await import("exceljs")).default;
   const book = new ExcelJS.Workbook();
   book.creator = data.settings.preparedBy || "GeoCamera";
-  book.subject = INSPECTION_TITLE;
-  const sheet = book.addWorksheet("Fence Inspection", {
-    pageSetup: {
-      paperSize: 9,
-      orientation: "landscape",
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 0,
-      printTitlesRow: "1:4",
-      margins: {
-        left: 0.25,
-        right: 0.25,
-        top: 0.35,
-        bottom: 0.5,
-        header: 0.15,
-        footer: 0.2,
+  book.subject = titleOf(data);
+  const sheet = book.addWorksheet(
+    other(data)
+      ? t(other(data)!, "Photo")
+      : data.ar
+        ? "تقرير ميداني"
+        : data.task && data.task.name !== "Inspection"
+          ? "Field Report"
+          : "Fence Inspection",
+    {
+      pageSetup: {
+        paperSize: 9,
+        orientation: "landscape",
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        printTitlesRow: "1:4",
+        margins: {
+          left: 0.25,
+          right: 0.25,
+          top: 0.35,
+          bottom: 0.5,
+          header: 0.15,
+          footer: 0.2,
+        },
       },
+      views: [{ state: "frozen", ySplit: 4, rightToLeft: !!data.ar }],
     },
-    views: [{ state: "frozen", ySplit: 4 }],
-  });
+  );
   sheet.columns = [8, 15, 15, 14, 12, 15, 44, 13].map((width) => ({ width }));
-  sheet.mergeCells("A1:H2");
-  sheet.getRow(1).height = 34;
-  sheet.getRow(2).height = 34;
-  const title = sheet.getCell("A1");
-  title.value = INSPECTION_TITLE;
+  const logos = reportLogos(data.branding);
+  const legacyHeader =
+    logos.length === 2 &&
+    data.task?.name !== "Other" &&
+    logos[0].logo === data.branding.neom &&
+    logos[1].logo === data.branding.gulf;
+  const separateLogoRow = logos.length > 0 && !legacyHeader;
+  sheet.mergeCells(separateLogoRow ? "A2:H2" : "A1:H2");
+  sheet.getRow(1).height = separateLogoRow ? 48 : logos.length ? 34 : 17;
+  sheet.getRow(2).height =
+    data.task?.name === "Other" ? 52 : logos.length ? 34 : 17;
+  const title = sheet.getCell(separateLogoRow ? "A2" : "A1");
+  title.value = titleOf(data);
   title.font = {
     name: "Calibri",
     size: 19,
@@ -90,10 +212,16 @@ export async function generateInspectionXlsx(
     vertical: "middle",
     wrapText: true,
   };
-  for (const [logo, tl, maxWidth, maxHeight] of [
-    [data.branding.neom, pixelAnchor(0, 0, 48, 4), 76, 82],
-    [data.branding.gulf, pixelAnchor(6, 0, 203, 20), 190, 62],
-  ] as const) {
+  const placements = legacyHeader
+    ? ([
+        [logos[0].logo, pixelAnchor(0, 0, 48, 4), 76, 82],
+        [logos[1].logo, pixelAnchor(6, 0, 203, 20), 190, 62],
+      ] as const)
+    : logos.map(
+        ({ logo }, index) =>
+          [logo, pixelAnchor([0, 3, 6][index], 0, 4, 4), 145, 56] as const,
+      );
+  for (const [logo, tl, maxWidth, maxHeight] of placements) {
     const size = fitWithin(logo.width, logo.height, maxWidth, maxHeight);
     const id = book.addImage({
       base64: `data:image/png;base64,${base64(logo.bytes)}`,
@@ -108,7 +236,7 @@ export async function generateInspectionXlsx(
   note.alignment = { wrapText: true, vertical: "middle" };
   sheet.getRow(3).height = 30;
   const header = sheet.getRow(4);
-  header.values = [...INSPECTION_COLUMNS];
+  header.values = columns(data);
   header.height = 30;
   header.eachCell((cell) => {
     cell.font = {
@@ -136,7 +264,7 @@ export async function generateInspectionXlsx(
       r.utmY,
       r.date,
       r.time,
-      r.fieldActivity,
+      rowText(r, data),
       "",
       r.stageNumber,
     ]);
@@ -193,11 +321,26 @@ export async function generateInspectionXlsx(
   };
   final.alignment = { vertical: "middle", wrapText: true };
   sheet.getRow(end).height = 40;
-  sheet.pageSetup.printArea = `A1:H${end}`;
+
+  for (const line of [
+    data.summary,
+    ...(data.appendix ?? []),
+    ...(data.signatures ?? []),
+  ]) {
+    if (!line) continue;
+    const row = sheet.addRow([line]);
+    sheet.mergeCells(row.number, 1, row.number, 8);
+    row.height = Math.min(400, 22 + 16 * Math.ceil(line.length / 75));
+    row.getCell(1).alignment = { wrapText: true, vertical: "middle" };
+  }
+  sheet.pageSetup.printArea = `A1:H${sheet.rowCount}`;
   sheet.headerFooter.oddFooter = `&L${preparer(data)
     .replaceAll("&", "&&")
     .replace(/[\r\n]/g, " ")
-    .slice(0, 200)}&RPage &P of &N`;
+    .slice(
+      0,
+      200,
+    )}${other(data) ? "&R&P / &N" : data.ar ? "&Rصفحة &P من &N" : "&RPage &P of &N"}`;
   return new Uint8Array(await book.xlsx.writeBuffer());
 }
 export async function generateInspectionDocx(
@@ -206,6 +349,7 @@ export async function generateInspectionDocx(
   const D = await import("docx");
   const text = (value: string, bold = false) =>
     new D.Paragraph({
+      bidirectional: data.ar,
       alignment: D.AlignmentType.CENTER,
       spacing: { before: 40, after: 40 },
       children: [
@@ -242,68 +386,99 @@ export async function generateInspectionDocx(
     insideHorizontal: noBorder,
     insideVertical: noBorder,
   };
-  const brandHeader = new D.Table({
-    width: { size: 15638, type: D.WidthType.DXA },
-    columnWidths: [3000, 9638, 3000],
-    borders: noBorders,
-    layout: D.TableLayoutType.FIXED,
-    rows: [
-      new D.TableRow({
-        children: [
-          new D.TableCell({
-            width: { size: 3000, type: D.WidthType.DXA },
-            children: [
-              new D.Paragraph({
-                alignment: D.AlignmentType.LEFT,
-                children: [
-                  picture(
-                    data.branding.neom,
-                    "png",
-                    70,
-                    76,
-                    "NEOM Nature Reserve",
-                  ),
-                ],
-              }),
-            ],
-          }),
-          new D.TableCell({
-            width: { size: 9638, type: D.WidthType.DXA },
-            verticalAlign: D.VerticalAlign.CENTER,
-            children: [
-              new D.Paragraph({
-                alignment: D.AlignmentType.CENTER,
-                children: [
-                  new D.TextRun({
-                    text: INSPECTION_TITLE,
-                    bold: true,
-                    size: 30,
-                    color: burgundy,
-                  }),
-                ],
-              }),
-            ],
-          }),
-          new D.TableCell({
-            width: { size: 3000, type: D.WidthType.DXA },
-            verticalAlign: D.VerticalAlign.CENTER,
-            children: [
-              new D.Paragraph({
-                alignment: D.AlignmentType.RIGHT,
-                children: [
-                  picture(data.branding.gulf, "png", 174, 70, "Gulf Skyline"),
-                ],
-              }),
-            ],
-          }),
-        ],
+  const logos = reportLogos(data.branding);
+  const legacyHeader =
+    logos.length === 2 &&
+    data.task?.name !== "Other" &&
+    logos[0].logo === data.branding.neom &&
+    logos[1].logo === data.branding.gulf;
+  const legacyBrandHeader = () =>
+    new D.Table({
+      width: { size: 15638, type: D.WidthType.DXA },
+      columnWidths: [3000, 9638, 3000],
+      borders: noBorders,
+      layout: D.TableLayoutType.FIXED,
+      rows: [
+        new D.TableRow({
+          children: [
+            new D.TableCell({
+              width: { size: 3000, type: D.WidthType.DXA },
+              children: [
+                new D.Paragraph({
+                  bidirectional: data.ar,
+                  alignment: D.AlignmentType.LEFT,
+                  children: [
+                    picture(logos[0].logo, "png", 70, 76, logos[0].label),
+                  ],
+                }),
+              ],
+            }),
+            new D.TableCell({
+              width: { size: 9638, type: D.WidthType.DXA },
+              verticalAlign: D.VerticalAlign.CENTER,
+              children: [
+                new D.Paragraph({
+                  bidirectional: data.ar,
+                  alignment: D.AlignmentType.CENTER,
+                  children: [
+                    new D.TextRun({
+                      text: titleOf(data),
+                      bold: true,
+                      size: 30,
+                      color: burgundy,
+                    }),
+                  ],
+                }),
+              ],
+            }),
+            new D.TableCell({
+              width: { size: 3000, type: D.WidthType.DXA },
+              verticalAlign: D.VerticalAlign.CENTER,
+              children: [
+                new D.Paragraph({
+                  bidirectional: data.ar,
+                  alignment: D.AlignmentType.RIGHT,
+                  children: [
+                    picture(logos[1].logo, "png", 174, 70, logos[1].label),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    });
+  const titleParagraph = new D.Paragraph({
+    bidirectional: data.ar,
+    alignment: D.AlignmentType.CENTER,
+    children: [
+      new D.TextRun({
+        text: titleOf(data),
+        bold: true,
+        size: 30,
+        color: burgundy,
       }),
     ],
   });
+  const brandHeader = legacyHeader
+    ? [legacyBrandHeader()]
+    : logos.length
+      ? [
+          new D.Paragraph({
+            bidirectional: data.ar,
+            alignment: D.AlignmentType.CENTER,
+            children: logos.flatMap(({ logo, label }, index) => [
+              ...(index ? [new D.TextRun("    ")] : []),
+              picture(logo, "png", 145, 54, label),
+            ]),
+          }),
+          titleParagraph,
+        ]
+      : [titleParagraph];
   const header = new D.TableRow({
     tableHeader: true,
     cantSplit: true,
-    children: INSPECTION_COLUMNS.map(
+    children: columns(data).map(
       (label, index) =>
         new D.TableCell({
           width: { size: widths[index], type: D.WidthType.DXA },
@@ -323,7 +498,7 @@ export async function generateInspectionDocx(
           r.utmY === null ? "" : r.utmY.toFixed(3),
           r.date,
           r.time,
-          r.fieldActivity,
+          rowText(r, data),
           "",
           r.stageNumber,
         ].map(
@@ -336,6 +511,7 @@ export async function generateInspectionDocx(
                 col === 6
                   ? [
                       new D.Paragraph({
+                        bidirectional: data.ar,
                         alignment: D.AlignmentType.CENTER,
                         spacing: { before: 0, after: 0 },
                         children: [
@@ -356,7 +532,7 @@ export async function generateInspectionDocx(
   );
   const doc = new D.Document({
     creator: data.settings.preparedBy || "GeoCamera",
-    title: INSPECTION_TITLE,
+    title: titleOf(data),
     styles: {
       default: {
         document: {
@@ -375,7 +551,7 @@ export async function generateInspectionDocx(
               orientation: D.PageOrientation.LANDSCAPE,
             },
             margin: {
-              top: 1800,
+              top: logos.length ? 1800 : 1100,
               bottom: 1000,
               left: 600,
               right: 600,
@@ -384,11 +560,12 @@ export async function generateInspectionDocx(
             },
           },
         },
-        headers: { default: new D.Header({ children: [brandHeader] }) },
+        headers: { default: new D.Header({ children: brandHeader }) },
         footers: {
           default: new D.Footer({
             children: [
               new D.Paragraph({
+                bidirectional: data.ar,
                 alignment: D.AlignmentType.CENTER,
                 children: [
                   new D.TextRun({
@@ -399,11 +576,14 @@ export async function generateInspectionDocx(
                 ],
               }),
               new D.Paragraph({
+                bidirectional: data.ar,
                 alignment: D.AlignmentType.CENTER,
                 children: [
-                  new D.TextRun("Page "),
+                  new D.TextRun(other(data) ? "" : data.ar ? "صفحة " : "Page "),
                   new D.TextRun({ children: [D.PageNumber.CURRENT] }),
-                  new D.TextRun(" of "),
+                  new D.TextRun(
+                    other(data) ? " / " : data.ar ? " من " : " of ",
+                  ),
                   new D.TextRun({ children: [D.PageNumber.TOTAL_PAGES] }),
                 ],
               }),
@@ -411,15 +591,30 @@ export async function generateInspectionDocx(
           }),
         },
         children: [
-          new D.Paragraph({ text: legend(data), spacing: { after: 140 } }),
+          new D.Paragraph({
+            bidirectional: data.ar,
+            text: legend(data),
+            spacing: { after: 140 },
+          }),
           new D.Table({
             width: { size: 15638, type: D.WidthType.DXA },
             columnWidths: widths,
             layout: D.TableLayoutType.FIXED,
             margins: { top: 80, bottom: 80, left: 80, right: 80 },
+            visuallyRightToLeft: data.ar,
             rows: [header, ...rows],
           }),
+          ...[
+            data.summary,
+            ...(data.appendix ?? []),
+            ...(data.signatures ?? []),
+          ]
+            .filter(Boolean)
+            .map(
+              (line) => new D.Paragraph({ bidirectional: data.ar, text: line }),
+            ),
           new D.Paragraph({
+            bidirectional: data.ar,
             spacing: { before: 200 },
             children: [
               new D.TextRun({
@@ -439,7 +634,10 @@ export async function generateInspectionDocument(
   format: InspectionFormat,
   data: InspectionDocument,
 ) {
-  if (!data.rows.length || data.rows.length !== data.images.length)
+  if (
+    (!data.rows.length && !data.appendix?.length) ||
+    data.rows.length !== data.images.length
+  )
     throw new Error(
       "The report must contain one embedded image for every photograph.",
     );

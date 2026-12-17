@@ -9,6 +9,14 @@ export interface Settings {
   stage: string;
   asset: string;
 }
+export interface LocationEdit {
+  kind: "location-edited";
+  at: string;
+  previousSource?: "browser-geolocation" | "manual";
+  previousFixAt?: string;
+  before: Location | null;
+  after: Location | null;
+}
 export interface RecordItem extends Settings {
   id: string;
   createdAt: string;
@@ -20,8 +28,15 @@ export interface RecordItem extends Settings {
   country?: string;
   city?: string;
   area?: string;
+  plus?: import("./plus/session").CaptureInfo;
   stampVersion?: number;
   videoStamped?: boolean;
+  task?: import("./standard").Task;
+  // Legacy captures have unknown provenance. Coordinates have no manual editor.
+  gpsEvidence?:
+    | { source: "browser-geolocation"; fixedAt: string; manuallyEdited: false }
+    | { source: "manual"; manuallyEdited: true; fixedAt?: never };
+  locationEdits?: LocationEdit[];
   sequenceVersion?: number;
 }
 export function utm(lat: number, lon: number) {
@@ -63,7 +78,13 @@ export function csvCell(value: unknown) {
 export function filename(r: RecordItem) {
   return `${r.id}.${r.kind === "photo" ? "jpg" : r.mime.includes("mp4") ? "mp4" : "webm"}`;
 }
-export function recordsCSV(records: RecordItem[]) {
+export function recordsCSV(
+  records: RecordItem[],
+  plus?: {
+    paths?: ReadonlyMap<string, string>;
+    extra: (r: RecordItem) => string[];
+  },
+) {
   const rows = records.map((r) => {
     let u;
     try {
@@ -86,10 +107,15 @@ export function recordsCSV(records: RecordItem[]) {
       u?.hemisphere,
       u?.easting,
       u?.northing,
-      `media/${filename(r)}`,
+      plus?.paths ? "../" + plus.paths.get(r.id) : `media/${filename(r)}`,
       r.country,
       r.city,
       r.area,
+      r.task?.name === "Other" ? r.task.custom : r.task?.name,
+      r.gpsEvidence?.source,
+      r.gpsEvidence?.fixedAt,
+      r.gpsEvidence?.manuallyEdited,
+      ...(plus?.extra(r) ?? []),
     ];
   });
   return (
@@ -114,6 +140,19 @@ export function recordsCSV(records: RecordItem[]) {
         "country",
         "city",
         "area",
+        "field_activity",
+        "gps_source",
+        "gps_timestamp_iso",
+        "gps_manually_edited",
+        ...(plus
+          ? [
+              "session_id",
+              "pair_id",
+              "observation_type",
+              "activity_label",
+              "reviewed_note",
+            ]
+          : []),
       ],
       ...rows,
     ]
