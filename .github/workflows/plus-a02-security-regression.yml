@@ -1,0 +1,93 @@
+name: PLUS A02 Security Regression
+
+on:
+  push:
+    branches:
+      - security/plus-a02-vitest-hardening-v1
+  pull_request:
+    branches:
+      - security/plus-a02-vitest-hardening-v1
+      - feature/mqsio-plus-v1
+
+permissions:
+  contents: read
+
+jobs:
+  a02:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: candidate
+        shell: bash
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: candidate
+          persist-credentials: false
+      - name: Checkout exact A01 reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 3d0f68890c3ba47b365654d30f99d00c69a81f7b
+          path: baseline
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: |
+          npm ci
+          (cd ../baseline && npm ci)
+      - name: Dependency and negative guards
+        run: |
+          set -euo pipefail
+          npm ls vite cross-spawn --all --json | node scripts/check-a01-dependencies.mjs
+          npm ls --all --json > "$RUNNER_TEMP/a02-tree.json"
+          node scripts/check-a02-dependencies.mjs --self-test
+          node scripts/check-a02-dependencies.mjs ../baseline "$RUNNER_TEMP/a02-tree.json"
+      - name: Audit without automatic remediation
+        run: |
+          set -euo pipefail
+          npm audit --prefer-online --json > "$RUNNER_TEMP/a02-audit.json" || test "$?" -eq 1
+          npm audit --prefer-online --omit=dev --json > "$RUNNER_TEMP/a02-prod.json" || test "$?" -eq 1
+          (cd ../baseline && (npm audit --prefer-online --omit=dev --json > "$RUNNER_TEMP/a01-prod.json" || test "$?" -eq 1))
+          node scripts/check-a02-dependencies.mjs --audit "$RUNNER_TEMP/a02-audit.json" "$RUNNER_TEMP/a02-prod.json" "$RUNNER_TEMP/a01-prod.json"
+      - name: Typecheck and unit regression
+        run: |
+          npm run typecheck
+          npm test
+      - name: Build and compare complete distributions
+        run: |
+          set -euo pipefail
+          npm run build
+          (cd ../baseline && npm run build)
+          (cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/a02-dist.sha256"
+          (cd ../baseline/dist && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/a01-dist.sha256"
+          diff -u "$RUNNER_TEMP/a01-dist.sha256" "$RUNNER_TEMP/a02-dist.sha256"
+          wc -l "$RUNNER_TEMP/a02-dist.sha256"
+          echo "A01/A02 distribution comparison: PASS"
+      - name: Install locked Playwright browsers
+        id: browsers
+        run: npx --no-install playwright install --with-deps chromium webkit
+      - name: Chromium full headed regression
+        run: xvfb-run -a npm run test:e2e -- --workers=1 --headed --trace retain-on-failure --output=test-results/a02-chromium
+      - name: WebKit startup and GPS regression
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: npm run test:webkit -- --workers=1 --trace retain-on-failure --output=test-results/a02-webkit
+      - name: Preserve first-run diagnostic evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: a02-regression-evidence
+          path: |
+            candidate/test-results/
+            ${{ runner.temp }}/a02-audit.json
+            ${{ runner.temp }}/a02-prod.json
+            ${{ runner.temp }}/a01-prod.json
+            ${{ runner.temp }}/a01-dist.sha256
+            ${{ runner.temp }}/a02-dist.sha256
+          if-no-files-found: ignore
+          retention-days: 7
