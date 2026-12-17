@@ -1,0 +1,36 @@
+name: PLUS A01 Dependency Guard
+
+on:
+  push:
+    branches:
+      - security/plus-hardening-v1
+  pull_request:
+    branches:
+      - feature/mqsio-plus-v1
+      - security/plus-hardening-v1
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-guard:
+    name: A01 installed dependency guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify installed dependency versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ls vite cross-spawn --all --json | node scripts/check-a01-dependencies.mjs
