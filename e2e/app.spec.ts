@@ -158,6 +158,12 @@ test("exports actual stamped photographs into printable Excel and Word reports",
   const report = page.getByRole("region", { name: "Export Inspection Report" });
   await expect(report).toContainText("8 photographs");
   await page.getByLabel("Report records").selectOption("all");
+  await report.locator(".logo-options summary").click();
+  for (const checkbox of await report.locator(".logo-options input[type=checkbox]").all())
+    await expect(checkbox).not.toBeChecked();
+  // The legacy branded layout must remain available by explicit opt-in.
+  await report.getByRole("checkbox", { name: "Company", exact: true }).check();
+  await report.getByRole("checkbox", { name: "Owner", exact: true }).check();
   // Verify the entire new workflow can run offline once the PWA has cached its assets.
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

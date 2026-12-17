@@ -1,4 +1,4 @@
-import { defaults, loadLogo, type LogoChoices } from "./logos";
+import { loadLogo, type LogoChoices } from "./logos";
 import { reportTitle, type Task } from "../standard";
 import {
   inspectionRows,
@@ -101,7 +101,7 @@ export async function exportInspectionReport(
   options.onProgress?.(
     options.ar ? "جارٍ تحميل الشعارات…" : "Loading approved report logos…",
   );
-  const logos = options.logos ?? defaults;
+  const logos = options.logos ?? { gulf: "", neom: "", consultant: "" };
   const [gulf, neom, consultant] = await Promise.all([
     loadLogo(logos.gulf, options.signal),
     loadLogo(logos.neom, options.signal),
