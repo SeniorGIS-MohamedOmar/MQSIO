@@ -100,16 +100,20 @@ test("task snapshots, optional logos, GPS provenance and Arabic Office downloads
     "تقرير مراقبة",
   );
   await page.locator(".logo-options summary").click();
-  await page
-    .locator("input[type=file]")
-    .nth(1)
-    .setInputFiles("public/mqsio-icon-192.png");
+  const logoChecks = page.locator(".logo-options input[type=checkbox]");
+  await expect(logoChecks).toHaveCount(3);
+  for (const checkbox of await logoChecks.all()) await expect(checkbox).not.toBeChecked();
   await expect
     .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
     .toBe(true);
   await context.setOffline(true);
   for (let mask = 0; mask < 8; mask++) {
-    for (let i = 0; i < 3; i++)
+    // The first exports exercise untouched defaults. Upload is explicit opt-in.
+    if (mask === 1) {
+      await page.locator(".logo-options input[type=file]").nth(1).setInputFiles("public/mqsio-icon-192.png");
+      await expect(logoChecks.nth(1)).toBeChecked();
+    }
+    for (let i = 0; mask !== 0 && i < 3; i++)
       await page
         .locator(".logo-options input[type=checkbox]")
         .nth(i)

@@ -97,6 +97,7 @@ test("offline pending link across reload, localized report, review and real pack
   await w.getByRole("button", { name: /Preview/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("article")).toHaveAttribute("dir", "rtl");
+  await expect(dialog.locator('img[alt="gulf"], img[alt="neom"], img[alt="consultant"]')).toHaveCount(0);
   for (const value of ["قبل", "بعد", "Test Author", "Manual Z-12"])
     await expect(dialog).toContainText(value);
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -132,6 +133,13 @@ test("offline pending link across reload, localized report, review and real pack
       .async("string");
     for (const value of ["قبل", "بعد", "Test Author", "Manual Z-12"])
       expect(xml).toContain(value);
+    if (f === "docx") {
+      const header = await doc.file("word/header1.xml")!.async("string");
+      expect(header.match(/<w:drawing>/g)?.length ?? 0).toBe(0);
+    } else {
+      const drawing = await doc.file("xl/drawings/drawing1.xml")!.async("string");
+      expect(drawing.match(/<xdr:pic>/g)?.length ?? 0).toBe(2);
+    }
   }
   expect(errors).toEqual([]);
 });
