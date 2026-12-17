@@ -360,3 +360,19 @@ test("orientation change stops safely and saves a playable stamped partial clip"
     page.getByRole("button", { name: "Start recording", exact: true }),
   ).toBeEnabled();
 });
+
+test("PLUS notification and recovery controls use the blue edition palette", async ({ page }) => {
+  await page.goto("/");
+  const retry = page.getByRole("button", { name: "Retry GPS", exact: true });
+  await expect(retry).toHaveCSS("background-color", "rgb(11, 94, 215)");
+  await camera(page);
+  await photo(page, 1);
+  const notice = page.locator(".plus-edition .message");
+  await expect(notice).toContainText("Photo saved on this device.");
+  await expect(notice).toHaveCSS("background-color", "rgb(16, 63, 124)");
+  await expect(notice).toHaveCSS("color", "rgb(255, 255, 255)");
+  const dismiss = notice.getByRole("button", { name: "Dismiss notification" });
+  await expect(dismiss).toHaveCSS("color", "rgb(255, 255, 255)");
+  await dismiss.click();
+  await expect(notice).toHaveCount(0);
+});

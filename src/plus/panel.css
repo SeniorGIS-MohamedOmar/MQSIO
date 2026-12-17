@@ -256,3 +256,18 @@
   color: #0b5ed7;
   letter-spacing: 0.12em;
 }
+
+/* PLUS-only feedback and recovery controls; keep Standard's palette intact. */
+.plus-edition .message {
+  background: #103f7c;
+  color: #fff;
+  box-shadow: 0 8px 30px #103f7c30;
+}
+.plus-edition .message button {
+  color: #fff;
+}
+.plus-edition .retry-gps,
+.plus-edition .storage-warning button {
+  background: #0b5ed7;
+  color: #fff;
+}
