@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/persistent-webkit";
 // Network-failure injection must reach the page rather than an existing SW cache.
 test.use({ serviceWorkers: "block" });
 async function started(page: Page) {
