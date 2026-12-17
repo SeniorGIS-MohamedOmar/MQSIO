@@ -1,3 +1,121 @@
+# MQSIO PLUS v1 engineering handoff for draft #6
+
+**Engineering review only. Publication suspended.** Tracks #1 and #4. Requirements frozen at 99a675b8840fe5973b252c7a981459030d5dda86. The historical sections below reflect earlier checkpoints. No production rollout, PR merge, paid service, external processing, PRO feature or Standard branch edit.
+
+## Provenance
+
+| Reference | SHA |
+|---|---|
+| Inherited Standard ancestor | 035c028216cbfb32707fe0cba5f5eb15e6497e9b |
+| Earlier standalone PLUS | 7813c9cadbbb0cb9b8602ad9284a967f08a61f89 |
+| Integration of the two histories | 4f044dd3a802694ce8ea6f56c433f73bf5e8ed81 |
+| Verified Standard runtime reference | cd8f78ea1daaf666d872e28f8cd955da40c2cae8 |
+| Standard QA reference | edf4191826684e5ee4f7fb71146cbbbdb5490c71 |
+| PLUS preflight and rollback | 21bd324c4510acf7b07be6772fa7d90d66012a39 |
+| PLUS opt-in branding (#16) | a73fcf99cbb2ec9c79a9a1d754a9300dc9459024 |
+| Tested application and tests | 3f3fe304c47133c1bb1a0dc3031894c2256842ff |
+
+The remote feature/mqsio-plus-v1 matched the requested preflight SHA. Local integration/plus-aegf in /workspace/aegf continues directly from #16. The uncommitted experiment in /workspace/integrate remains separate. The report commit follows the tested tree. Use the draft head for the report revision.
+
+The common ancestor with both newer Standard references is 035c028. Inheritance after that point is selective. The complete Standard src delta consists of opt-in checkboxes in src/inspection/InspectionExport.tsx and empty defaults in src/inspection/export.ts. Added and removed lines match #16 exactly, preserving PLUS-specific wiring. No release packaging or Standard release evidence imported. The persistent WebKit fixture matches edf4191 byte for byte. The recovery test uses a cold v1 store on WebKit so a cached successful module cannot bypass fault injection. It returns a non-cacheable 503 and retains the original evidence, settings and recovery assertions. Chromium retains its abort and reload path.
+
+WebKit reused a failed module URL after reload. In PLUS index.html and src/main.tsx, manual Retry Startup sets a one-use history flag. After a second failure the browser can load an alternate local URL compiled from the same App source. No automatic navigation loop. src/vite-env.d.ts types that import. Both emitted App chunks had identical SHA-256 a882c0ce001eab314a0897094f011586a76873cfd22eab67952d0701056e9453. The extra cached copy costs about 28 kB. Tests in e2e/app, standard, plus and startup-gps cover explicit and absent logos, package contents and startup. No dependency, storage version, media format or layout change in this increment.
+
+## User workflows and boundaries
+
+| Requirement | Implementation and limits |
+|---|---|
+| PLUS-001 | Inherits Standard capture, camera, GPS evidence and edit audit, sequencing, tasks, optional logos, reporting workers, recovery, settings and local-first storage. Standard acceptance remains separate. |
+| PLUS-002/003 | First-use confirmation, offline language catalog and recovery, manual switching, Arabic and Urdu RTL, fixed or follow-app report language. Task and role keys stay stable. User-entered values remain unchanged. Some status messages are condensed in additional languages. Browser-native controls, technical details, stamp field names and interoperable identifiers can remain in the system language or English. Native language review is outstanding. |
+| PLUS-004 | Camera starts with pairing off. Before and After snapshots are independently stamped, with explicit project-scoped selection, configurable tolerance (5 m default), observed distance and accuracy review. Every association requires confirmation. Cancellation or a competing save leaves the media unlinked. Missing and uncertain links are indicated. The report scope includes linked counterparts even on another date. Original stamped capture Blobs are retained. No separate raw camera stream is saved. |
+| PLUS-005 | Standard daily ZIP and photo report are retained. Records → MQSIO PLUS offers PDF, HTML print preview, XLSX, DOCX, CSV, KML, KMZ and ZIP. PDF downloads use JPEG pages and local fonts. HTML print is the text alternative. Advanced Office reports include an evidence appendix, including video references. Word and Excel do not embed playable video. Google Earth playback has not been verified. |
+| 01 and 02 | Session review supports current session, selected date or all records. Closing the session runs checks before confirmation. Missing GPS, configured accuracy, pending links, required observations, checklist items and image decoding are checked. No arbitrary completion percentage. SHA-256 and difference hash candidates identify repeated assets and pairs for review only. Visual matching needs browser image decoding and OffscreenCanvas. No auto deletion. Large candidate sets have quadratic comparison cost. |
+| 03 | Record observations accept manual entry and optional user-initiated local dictation. The engine must report local availability. No download, provider credentials or network fallback. Text requires review and explicit save. No changes to the camera audio track. |
+| 11 and 12 | Filtering/grouping by project, coordinates, asset, task or media kind, chronological ordering within groups, editable summary, approved notes and six configurable signatories. Reuses Standard logo inputs and handles missing logos. The Standard report title follows the selected task and each row retains its own task. Verify mixed-task layouts and long labels with field samples. Summary and checklist are session controls. Signatory details are reusable. Signature spaces carry no legal verification. |
+| 13 | Select CSV, Office reports, PDF or KMZ inside the package. Manifest.json links evidence, sessions, pairs, metadata, file hashes and selected reports. Legacy records have a legacy-prefixed per-record grouping key, not an inferred historic session. Media paths use content hashes. CSV inside reports/ points to ../media/. The writer reopens the archive and verifies file inventory and hashes against the in-memory manifest digest. No signing or authenticity service. A 192 MiB input/output limit is an in-memory guard, not a peak memory guarantee. |
+| Branding | PLUS title, theme, header and installation name are set. Existing image files are untouched. The approved branding branch still lacks branding/plus/MQSIO_PLUS_Official.png. Exact launch and icon artwork remains blocked until that file is supplied. |
+
+## Storage and rollback
+
+IndexedDB geocamera stays at version 1 with the existing records store. Only new captures get optional plus metadata. The Before record is not rewritten on linking. A new After stores its reference under the serialized capture transaction. Project, ordering and already-linked checks occur before the add. Existing GPS evidence remains protected. Optional local settings use mqsio-plus- keys for active session, tolerance, signatures, approved notes and report preference. Existing language, task, logo and setting behavior is retained where applicable. No bulk import, migration, purge or sync.
+
+For a code rollback use separate worktrees at the pinned commits. For example, run git worktree add --detach ../rollback-standard cd8f78ea1daaf666d872e28f8cd955da40c2cae8 or git worktree add --detach ../rollback-plus 21bd324c4510acf7b07be6772fa7d90d66012a39. Keep the same profile and origin during an authorized application rollback. Do not delete site storage. Earlier releases ignore additional fields and do not display PLUS links. Export evidence before any rollout.
+
+Local rollback/plus-21bd324 retains the previous head. Before an authorized rollout, export and verify media and manifests, back up the full browser profile while closed, and keep the old build. ZIP alone is not a full profile backup. Rebuild from the lockfile in the rollback checkout. Update the service worker on the same origin and inspect record counts, media hashes and preferences before resuming capture. Never clear IndexedDB. No rollback was performed on user data.
+
+## Verification on Linux
+
+- Exact cd8f78e Standard build succeeded from a separate archive. PLUS production build passed TypeScript and Vite (8.90 s Vite, 28 precache entries, 9334.92 KiB). Vitest passed 167/167 across 19 files, including pairing concurrency, image and video preservation, review, signature choices, archive corruption, inventory and size limits. The owner separately reported Windows build and unit success on the earlier candidate.
+- Chromium with simulated camera and GPS passed 47/47 before the retry change. Final Chromium passed 48 of 48 with two workers, including explicit retry, offline operation, phase labels on encoded video, pairing and package review. Fresh Chromium contexts detected all 15 locales including zh-CN to zh-Hans. Keyboard confirmation opened capture in all 15 with no horizontal overflow at 360 px or external requests observed during this probe. The offline suite verified fixed Urdu report language across UI changes and reload.
+- WebKit startup/GPS initially passed 15/16 with the persistent fixture. Once fault injection was corrected, the retry also reproduced a cached failure. Final run passed 16/16 including Blob durability, module recovery and Apple/Unix timestamp cases. Used Playwright Linux WebKit with persistent profiles, host dependency precheck disabled, separate loopback port 4291, one worker and the same production build. No test exclusions within the configured suite.
+- Same-origin Chromium service worker upgrade from cd8f78e to PLUS and rollback to cd8f78e passed offline in both directions. Original v1 metadata, settings and browser-generated media matched exactly. MP4 111427 bytes SHA-256 75f65dbfb8351038b93bb9d6c77a24572848c338fe076d7ab40563fc1284ed96. JPEG 68207 bytes SHA-256 e41b4b754ebf29115a6a827fdf6198efc09202ab0fc432b5ad6790c5f55c9b0d.
+- Browser exports exercised all eight report logo combinations, explicit upload, unbranded preview and OOXML in ZIP. Three Arabic PDFs with the same evidence were rasterized at 1240 × 1754. In the first logo region, 0, 9182 and 0 pixels had luminance below 220 by default, enabled and disabled respectively. Default and disabled PDFs were byte-identical. Package and geographic format tests check structure and references. These checks cannot certify external viewer fidelity.
+- Local duplicate benchmark under concurrent browser load ran 499500 comparisons across 1000 tiny synthetic blobs with injected visual hashes and real SHA-256. One expected match, 4.03 s, 47536 KiB peak Node RSS. This excludes camera decoding and mobile memory pressure. Large sessions and lengthy video exports remain a risk.
+- Review compared the runtime delta and fixtures against the pinned sources. Direct dependency versions matched the unchanged lockfile. Offline npm audit reported zero cached findings. No current online advisory coverage is implied. No dependency data uploaded. No ESLint script configured. TypeScript and git diff --check passed. PLUS source review found no direct fetch, beacon, WebSocket, eval or dangerouslySetInnerHTML use in src/plus. Existing optional external actions remain user controlled. No new provider, licensing agreement or third-party dependency.
+
+## Outstanding acceptance gates
+
+- **Brand source blocked.** branding/mqsio-plus at a47346c3ce23f43d8d1d6bc4a880bfab1267be40 contains only the specification in branding/plus. Supply the original MQSIO_PLUS_Official.png (1,474,883 bytes). No substitute or derivative generated.
+- **WebKit.** Configured startup and GPS cases passed. Full capture, export, offline installation and storage-pressure behavior on Safari remain unverified.
+- **Physical devices.** No real Android or iOS camera, GPS, microphone, local speech recognition, orientation, long recording, thermal or field acceptance. Local recognition tests use doubles. The browser requires a locally available engine and language. No cloud fallback.
+- **Other checks.** Native linguistic review of translated and fallback strings, screen-reader audit, desktop Office rendering, Google Earth playback, printing, sustained mobile stress and current vulnerability intelligence remain open. Commercial release and deployment require separate approval.
+
+## File inventory
+
+This increment from 21bd324 to the tested code changes ten files (+148/-17). The following cumulative inventory from the inherited Standard ancestor through the tested code includes earlier PLUS work. The subsequent documentation commit only updates this report.
+
+```text
+A	docs/MQSIO_PLUS_IMPLEMENTATION_REPORT.md
+M	e2e/app.spec.ts
+A	e2e/fixtures/persistent-webkit.ts
+M	e2e/mqsio.spec.ts
+A	e2e/plus.spec.ts
+M	e2e/standard.spec.ts
+M	e2e/startup-gps.spec.ts
+M	index.html
+M	src/App.tsx
+M	src/domain.ts
+M	src/inspection/InspectionExport.tsx
+M	src/inspection/InspectionSettings.tsx
+M	src/inspection/export.ts
+M	src/inspection/generate.ts
+M	src/main.tsx
+M	src/media/stamp.ts
+A	src/plus/ComparisonReport.test.ts
+A	src/plus/ComparisonReport.tsx
+A	src/plus/RecordNotes.tsx
+A	src/plus/Workbench.tsx
+A	src/plus/dictation.test.ts
+A	src/plus/dictation.ts
+A	src/plus/evidence.ts
+A	src/plus/export.ts
+A	src/plus/i18n.ts
+A	src/plus/integration.test.ts
+A	src/plus/integrity.test.ts
+A	src/plus/integrity.ts
+A	src/plus/pairWorkflow.test.ts
+A	src/plus/pairWorkflow.ts
+A	src/plus/panel.css
+A	src/plus/pdf.ts
+A	src/plus/plus.test.ts
+A	src/plus/report.ts
+A	src/plus/reportLabels.test.ts
+A	src/plus/reportLabels.ts
+A	src/plus/review.ts
+A	src/plus/session.ts
+A	src/plus/translations.txt
+A	src/plus/voice.ts
+M	src/standard.ts
+M	src/startup.tsx
+M	src/storage.ts
+M	src/vite-env.d.ts
+M	vite.config.ts
+ 45 files changed, 4909 insertions(+), 327 deletions(-)
+
+```
+
+<details><summary>Earlier reports (historical)</summary>
+
 # MQSIO PLUS v1 progress on draft #6
 
 **Independent implementation only. Standard inheritance and final integration remain blocked.** This update supersedes the historical handoffs below. No changes to shared modules, storage, main, PR #10 or deployment configuration.
@@ -99,3 +217,5 @@ Supply the completed Standard branch or SHA and implementation results, or separ
 ## WebKit exception
 
 The initial launch was blocked by missing libraries. After staging WebKit and Debian libraries under /tmp and skipping the host dependency check, the full unmodified WebKit suite ran with a temporary HOME. **13 passed, 3 failed in 31.4 s.** All three failures returned `page.evaluate: null` in the shared seed helper at e2e/startup-gps.spec.ts:13. The affected cases at lines 89, 115 and 167 concern IndexedDB retry, module recovery and settings preservation. The helper writes settings and stores synthetic media blobs in IndexedDB. The failures precede the recovery assertions. Reproduce on a supported WebKit host and isolate the storage error before certifying these cases. No conclusion about actual user data loss follows from this run.
+
+</details>
