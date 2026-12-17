@@ -1,5 +1,26 @@
 # MQSIO PLUS v1 engineering handoff for draft #6
 
+## PLUS artwork update for draft #6
+
+The owner-supplied ZIP resolves the earlier source blocker. The PLUS branch continues from 64e5461a3e6540befaa642db308a653cf00a6187 through the approved blue controls at 9935ada5585905f52db0be4caf6173f56c2b5d9b (#17). Branding code and assets are at 3d4fed8f4d91024bd9d5627b957bd7d8ac2affa2. Local worktree integration/plus-artwork targets feature/mqsio-plus-v1. The next commit contains only the report and visual evidence.
+
+The [master PNG](../branding/plus/MQSIO_PLUS_Official.png) is 1254 × 1254 and 1,474,883 bytes. The committed blob matched the ZIP entry byte for byte. SHA-256 is `7f0f9c0ab6cf08bb7860f4735bbaa0a18d3dd4a0f86b908176f5eb2ef0df641e`. Run `sha256sum -c branding/plus/SHA256SUMS` from the repository root to verify the master and seven derivatives. Keep the master unchanged and outside the runtime bundle.
+
+- The header places the extracted emblem beside the original wordmark, badge and tagline. The splash and recovery screens retain the stacked arrangement. Transparent masks remove the outer tile, shadow and background. The source artwork was neither redrawn nor retyped. Edge coverage is estimated from the flattened RGB original.
+- public/plus contains header.png, splash.png, favicon.png, icon-180.png, icon-192.png, icon-512.png and maskable-512.png. At small sizes the isolated emblem avoids illegible lettering. The maskable icon has extra room for platform cropping.
+- Changes affect index.html, src/App.tsx, src/startup.tsx, src/style.css, src/plus/panel.css, vite.config.ts, e2e/mqsio.spec.ts and e2e/startup-gps.spec.ts. Old public files remain for compatibility and test fixtures. They are excluded from the PLUS precache and no longer referenced by the interface. Report identity, company logos, storage, dependency versions and the blue controls from #17 are unchanged.
+
+### Verification
+
+- Production build and TypeScript passed. Vitest passed 167/167. Chromium passed 49/49. Linux WebKit passed 16/16 startup and GPS cases on the final build.
+- The full Chromium run used the initial production build. The final build removed duplicate cache entries. A recursive comparison found only sw.js changed. Its precache contains all seven PLUS images exactly once, with 23 entries overall (6072.06 KiB). All unique cache URLs and revisions matched. A final Chromium rerun of branding, blue controls, offline capture and language switching passed 4/4.
+- [Header screenshots](plus-brand/headers.png) show 1440, 768 (Arabic), 390 and 320 CSS pixels. No horizontal overflow. [Launch and forced module failure](plus-brand/startup.png) show the startup image and blue recovery controls.
+- Headless Linux Chromium reported no installability errors. Installed via CDP into a disposable local profile. All seven assets decoded offline, including the 32 px favicon. Pixel comparisons of installed 192 and 512 px icons and the 512 px maskable icon returned zero differing pixels. [Installed icons](plus-brand/installed.png) show Chromium's 128 and 32 px variants and the maskable image scaled for review. Native launcher cropping, real mobile browser chrome and physical iOS/Android installation remain unverified.
+- Rollback preserving blue controls uses a separate checkout at 9935ada5585905f52db0be4caf6173f56c2b5d9b. Rebuild from the lockfile and verify on the same origin with a backed-up profile. Keep IndexedDB, settings and original media intact. No production deployment or migration.
+
+## Previous functional integration checkpoint
+
+
 **Engineering review only. Publication suspended.** Tracks #1 and #4. Requirements frozen at 99a675b8840fe5973b252c7a981459030d5dda86. The historical sections below reflect earlier checkpoints. No production rollout, PR merge, paid service, external processing, PRO feature or Standard branch edit.
 
 ## Provenance
@@ -33,7 +54,7 @@ WebKit reused a failed module URL after reload. In PLUS index.html and src/main.
 | 03 | Record observations accept manual entry and optional user-initiated local dictation. The engine must report local availability. No download, provider credentials or network fallback. Text requires review and explicit save. No changes to the camera audio track. |
 | 11 and 12 | Filtering/grouping by project, coordinates, asset, task or media kind, chronological ordering within groups, editable summary, approved notes and six configurable signatories. Reuses Standard logo inputs and handles missing logos. The Standard report title follows the selected task and each row retains its own task. Verify mixed-task layouts and long labels with field samples. Summary and checklist are session controls. Signatory details are reusable. Signature spaces carry no legal verification. |
 | 13 | Select CSV, Office reports, PDF or KMZ inside the package. Manifest.json links evidence, sessions, pairs, metadata, file hashes and selected reports. Legacy records have a legacy-prefixed per-record grouping key, not an inferred historic session. Media paths use content hashes. CSV inside reports/ points to ../media/. The writer reopens the archive and verifies file inventory and hashes against the in-memory manifest digest. No signing or authenticity service. A 192 MiB input/output limit is an in-memory guard, not a peak memory guarantee. |
-| Branding | PLUS title, theme, header and installation name are set. Existing image files are untouched. The approved branding branch still lacks branding/plus/MQSIO_PLUS_Official.png. Exact launch and icon artwork remains blocked until that file is supplied. |
+| Branding | Resolved in the artwork update above. |
 
 ## Storage and rollback
 
@@ -55,7 +76,6 @@ Local rollback/plus-21bd324 retains the previous head. Before an authorized roll
 
 ## Outstanding acceptance gates
 
-- **Brand source blocked.** branding/mqsio-plus at a47346c3ce23f43d8d1d6bc4a880bfab1267be40 contains only the specification in branding/plus. Supply the original MQSIO_PLUS_Official.png (1,474,883 bytes). No substitute or derivative generated.
 - **WebKit.** Configured startup and GPS cases passed. Full capture, export, offline installation and storage-pressure behavior on Safari remain unverified.
 - **Physical devices.** No real Android or iOS camera, GPS, microphone, local speech recognition, orientation, long recording, thermal or field acceptance. Local recognition tests use doubles. The browser requires a locally available engine and language. No cloud fallback.
 - **Other checks.** Native linguistic review of translated and fallback strings, screen-reader audit, desktop Office rendering, Google Earth playback, printing, sustained mobile stress and current vulnerability intelligence remain open. Commercial release and deployment require separate approval.
