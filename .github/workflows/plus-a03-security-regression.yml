@@ -1,0 +1,54 @@
+name: PLUS A03 Security and Regression
+on:
+  workflow_dispatch:
+  push:
+    branches: ['security/plus-a03*']
+  pull_request:
+    branches: [feature/mqsio-plus-v1, 'security/plus-a03*']
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.22.3'
+      - name: Verify frozen inputs before installation
+        run: |
+          mkdir "$RUNNER_TEMP/a03"
+          bash scripts/a03/frozen.sh |& tee "$RUNNER_TEMP/a03/frozen.log"
+          npm ci --no-audit --no-fund |& tee "$RUNNER_TEMP/a03/install.log"
+      - name: Verify tree, security advisories and negative controls
+        run: |
+          bash scripts/a03/security.sh "$RUNNER_TEMP/a03/security" |& tee "$RUNNER_TEMP/a03/security.log"
+          node scripts/a03/negative.mjs "$RUNNER_TEMP/a03/security" |& tee "$RUNNER_TEMP/a03/negative.log"
+      - name: Enforce unit, production and branding baselines
+        run: bash scripts/a03/build.sh "$RUNNER_TEMP/a03/build" |& tee "$RUNNER_TEMP/a03/build.log"
+      - name: Install locked browsers
+        id: browsers
+        run: ./node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Full Chromium, WebKit and repeated videos
+        run: xvfb-run -a bash scripts/a03/browser.sh "$RUNNER_TEMP/a03/browser"
+      - name: Check browser Office outputs and Node compatibility
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: |
+          node scripts/a03/office.mjs "$RUNNER_TEMP/a03" |& tee "$RUNNER_TEMP/a03/office.log"
+          cp /tmp/mqsio-report-fit.{xlsx,docx} "$RUNNER_TEMP/a03/"
+      - name: Retain first attempts and diagnostic traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: plus-a03-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a03/
+          retention-days: 7
+          if-no-files-found: error

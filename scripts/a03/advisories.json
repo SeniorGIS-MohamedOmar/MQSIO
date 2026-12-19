@@ -1,0 +1,142 @@
+{
+  "full": {
+    "archiver": {
+      "range": "0.20.0 - 7.0.1",
+      "nodes": [
+        "node_modules/archiver"
+      ],
+      "via": [
+        "archiver-utils",
+        "zip-stream"
+      ]
+    },
+    "archiver-utils": {
+      "range": ">=0.2.0",
+      "nodes": [
+        "node_modules/archiver-utils",
+        "node_modules/zip-stream/node_modules/archiver-utils"
+      ],
+      "via": [
+        "glob"
+      ]
+    },
+    "exceljs": {
+      "range": ">=0.3.1",
+      "nodes": [
+        "node_modules/exceljs"
+      ],
+      "via": [
+        "archiver"
+      ]
+    },
+    "glob": {
+      "range": "<=14.0.5",
+      "nodes": [
+        "node_modules/archiver-utils/node_modules/glob",
+        "node_modules/glob",
+        "node_modules/zip-stream/node_modules/glob"
+      ],
+      "via": [
+        "GHSA-3g3m-2fjr-6pw4 >=9.0.0 <13.0.7",
+        "GHSA-c6wh-w8c3-cv3g <=14.0.5",
+        "minimatch"
+      ]
+    },
+    "minimatch": {
+      "range": "7.0.0 - 11.0.7",
+      "nodes": [
+        "node_modules/minimatch"
+      ],
+      "via": [
+        "GHSA-c859-jr93-m5j4 >=7.4.0 <=11.0.7",
+        "GHSA-g3hv-75wg-m249 >=7.0.0 <11.0.1"
+      ]
+    },
+    "terser": {
+      "range": "5.0.0 - 5.51.2",
+      "nodes": [
+        "node_modules/terser"
+      ],
+      "via": [
+        "GHSA-6jpm-p5cq-9q44 >=5.0.0 <5.51.3"
+      ]
+    },
+    "vite-plugin-pwa": {
+      "range": ">=1.2.0",
+      "nodes": [
+        "node_modules/vite-plugin-pwa"
+      ],
+      "via": [
+        "workbox-build"
+      ]
+    },
+    "workbox-build": {
+      "range": ">=7.4.0",
+      "nodes": [
+        "node_modules/workbox-build"
+      ],
+      "via": [
+        "glob"
+      ]
+    },
+    "zip-stream": {
+      "range": "0.8.0 - 6.0.1",
+      "nodes": [
+        "node_modules/zip-stream"
+      ],
+      "via": [
+        "archiver-utils"
+      ]
+    }
+  },
+  "prod": {
+    "archiver": {
+      "range": "0.20.0 - 7.0.1",
+      "nodes": [
+        "node_modules/archiver"
+      ],
+      "via": [
+        "archiver-utils",
+        "zip-stream"
+      ]
+    },
+    "archiver-utils": {
+      "range": ">=0.2.0",
+      "nodes": [
+        "node_modules/archiver-utils",
+        "node_modules/zip-stream/node_modules/archiver-utils"
+      ],
+      "via": [
+        "glob"
+      ]
+    },
+    "exceljs": {
+      "range": ">=0.3.1",
+      "nodes": [
+        "node_modules/exceljs"
+      ],
+      "via": [
+        "archiver"
+      ]
+    },
+    "glob": {
+      "range": "<=14.0.5",
+      "nodes": [
+        "node_modules/archiver-utils/node_modules/glob",
+        "node_modules/zip-stream/node_modules/glob"
+      ],
+      "via": [
+        "GHSA-c6wh-w8c3-cv3g <=14.0.5"
+      ]
+    },
+    "zip-stream": {
+      "range": "0.8.0 - 6.0.1",
+      "nodes": [
+        "node_modules/zip-stream"
+      ],
+      "via": [
+        "archiver-utils"
+      ]
+    }
+  }
+}

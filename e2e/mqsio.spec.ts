@@ -287,9 +287,28 @@ test("video contains burned pixels and a changing clock, and expires stale GPS i
     c.height = video.videoHeight;
     const ctx = c.getContext("2d")!;
     async function sample(time: number) {
-      video.currentTime = time;
-      await new Promise<void>((resolve) => (video.onseeked = () => resolve()));
-      ctx.drawImage(video, 0, 0);
+      // Follow playback instead of reading the canvas immediately after seeked.
+      const timing = await new Promise<VideoFrameCallbackMetadata>(
+        (resolve, reject) => {
+          const present: VideoFrameRequestCallback = (_, frame) => {
+            if (frame.mediaTime < time) {
+              video.requestVideoFrameCallback(present);
+              return;
+            }
+            try {
+              ctx.drawImage(video, 0, 0);
+              resolve(frame);
+            } catch (error) {
+              reject(error);
+            }
+          };
+          video.onended = () =>
+            reject(new Error("Ended before target " + time));
+          video.onerror = () => reject(new Error("Frame decode failed"));
+          video.requestVideoFrameCallback(present);
+          if (video.paused) video.play().catch(reject);
+        },
+      );
       const size = Math.max(8, Math.min(28, c.width / 48, c.height / 45));
       const panel = 7 * size * 1.3 + size * 1.4;
       const header = ctx.getImageData(
@@ -305,17 +324,53 @@ test("video contains burned pixels and a changing clock, and expires stale GPS i
         Math.ceil(size * 1.3),
       );
       return {
+        target: time,
+        mediaTime: timing.mediaTime,
+        presentedFrames: timing.presentedFrames,
         header: Array.from(header.data),
         gps: Array.from(gps.data),
         bottom: [...ctx.getImageData(5, c.height - 2, 1, 1).data],
       };
     }
-    const first = await sample(0.2);
-    const last = await sample(video.duration - 0.3);
-    video.remove();
-    URL.revokeObjectURL(url);
-    return { first, last, width: c.width, height: c.height };
+    try {
+      const first = await sample(0.2);
+      const last = await sample(video.duration - 0.3);
+      return { first, last, width: c.width, height: c.height };
+    } finally {
+      video.pause();
+      video.remove();
+      URL.revokeObjectURL(url);
+    }
   });
+  const { first, last } = frames;
+  // Allow at most three nominal 24 fps intervals after each requested time.
+  function valid(frame: typeof first, previous?: typeof first) {
+    return (
+      Number.isFinite(frame.mediaTime) &&
+      frame.mediaTime >= frame.target &&
+      frame.mediaTime - frame.target <= 3 / 24 &&
+      frame.presentedFrames > 0 &&
+      (!previous ||
+        (frame.mediaTime > previous.mediaTime &&
+          frame.presentedFrames > previous.presentedFrames))
+    );
+  }
+  for (const { target, mediaTime, presentedFrames } of [first, last])
+    test.info().annotations.push({
+      type: "video-frame",
+      description: JSON.stringify({ target, mediaTime, presentedFrames }),
+    });
+  expect(valid(first)).toBe(true);
+  expect(valid(last, first)).toBe(true);
+  // Negative controls isolate each freshness condition.
+  expect(valid({ ...first, mediaTime: first.target - 0.01 })).toBe(false);
+  expect(valid({ ...last, mediaTime: last.target + 0.2 })).toBe(false);
+  expect(
+    valid({ ...last, presentedFrames: first.presentedFrames }, first),
+  ).toBe(false);
+  expect(
+    valid({ ...first, presentedFrames: last.presentedFrames }, first),
+  ).toBe(false);
   expect(frames.width).toBeLessThanOrEqual(1280);
   for (const snapshot of [frames.first, frames.last]) {
     expect(snapshot.bottom[0]).toBeGreaterThan(16);
