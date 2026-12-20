@@ -3,7 +3,7 @@ Date: 2026-12-21. Status: adopted as engineering working reference; commercial a
 Scope: MQSIO Standard only. This branch is documentation-only. No authorization to change application behavior, publish, deploy, sign, submit, merge or migrate user data.
 
 ## References and precedence
-- Continue the owner-approved [AEGF Engineering Quality & Release Assurance Protocol V1.0](https://github.com/SeniorGIS-MohamedOmar/geocamera./blob/122c722b8c36ba7ed1047f772d409f178b063448/docs/governance/AEGF_ENGINEERING_QUALITY_RELEASE_ASSURANCE_V1.md) (Q01–Q14), and existing [Standard requirements STD-001–006](https://github.com/SeniorGIS-MohamedOmar/geocamera./blob/122c722b8c36ba7ed1047f772d409f178b063448/docs/requirements/MQSIO_STANDARD_APPROVED_V1.md).
+- Continue the owner-approved [AEGF Engineering Quality & Release Assurance Protocol V1.0](https://github.com/SeniorGIS-MohamedOmar/MQSIO/blob/122c722b8c36ba7ed1047f772d409f178b063448/docs/governance/AEGF_ENGINEERING_QUALITY_RELEASE_ASSURANCE_V1.md) (Q01–Q14), and existing [Standard requirements STD-001–006](https://github.com/SeniorGIS-MohamedOmar/MQSIO/blob/122c722b8c36ba7ed1047f772d409f178b063448/docs/requirements/MQSIO_STANDARD_APPROVED_V1.md).
 - Portfolio AEGF Constitution, Reference Architecture and IP/Multi-Store Standard V1.0 supplement this protocol. Keep detailed internal audit, rights evidence and findings in owner-controlled private documentation. Do not copy confidential material here. All gates refer to exact candidate, not merely project name.
 - [Engineering acceptance](../MQSIO_STANDARD_ENGINEERING_ACCEPTANCE.md), [release readiness](../MQSIO_STANDARD_RELEASE_READINESS.md), [platform preparation](../MQSIO_STANDARD_PACKAGING.md). Prior evidence remains historical; no new tests implied.
 
@@ -45,3 +45,6 @@ owner_release_authorization: false
 store_submission: NOT_AUTHORIZED
 ```
 Next action: confirm actual candidate and conduct controlled evidence review. No publication or new implementation performed by this adoption document.
+
+## Repository identity update
+On 2026-12-21 the owner-requested GitHub repository rename from `geocamera.` to `MQSIO` was completed. Main remained `568805b2adccefe3404a7686b08b077609428bd2`; the existing branches and governance adoption were verified under the new name. Existing application origin/hosting and storage identifiers were not changed; hosting integration and local clone remotes require separate validation. No release approved.
