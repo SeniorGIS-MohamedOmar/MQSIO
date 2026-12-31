@@ -294,16 +294,18 @@ export async function validateStampedVideo(blob: Blob): Promise<string> {
     frame.width = probe.videoWidth;
     frame.height = probe.videoHeight;
     try {
-      const context = frame.getContext("2d");
+      const context = frame.getContext("2d", { willReadFrequently: true });
       if (!context)
         throw new Error(
           "Video stamp validation is unavailable. Use stamped photos instead.",
         );
       context.drawImage(probe, 0, 0);
-      // Some encoders emit an empty black frame before the first picture.
+      // Chrome on Android can report a loaded clip before it can paint one, and a
+      // short clip can end meanwhile. Replay it and wait for a picture to judge.
       const deadline = Date.now() + 3000;
-      while (isBlank(frame) && !probe.ended && Date.now() < deadline) {
+      while (isBlank(frame) && Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, 50));
+        if (probe.ended) void probe.play().catch(() => {});
         context.drawImage(probe, 0, 0);
       }
       for (const x of [0.02, 0.5, 0.98]) {

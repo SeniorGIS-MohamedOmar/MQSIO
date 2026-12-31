@@ -45,16 +45,20 @@ async function step(name, run) {
     const make = URL.createObjectURL;
     URL.createObjectURL = (b) => { if (b.type?.startsWith("video")) window.clip = b; return make.call(URL, b); };
   });
-  const decodeAgain = () => page.evaluate(async () => {
-    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(window.clip);
-    const out = { size: window.clip.size, type: window.clip.type };
-    const c = document.createElement("canvas"); const x = c.getContext("2d", { willReadFrequently: true });
-    const look = (name) => { c.width = v.videoWidth; c.height = v.videoHeight; x.drawImage(v, 0, 0); out[name] = [0.02, 0.5, 0.98].map((k) => [...x.getImageData(Math.floor(c.width * k), c.height - 2, 1, 1).data].slice(0, 3).join()).join(" | ") + " @" + v.currentTime.toFixed(2); };
-    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error("decode")); void v.play().catch(() => {}); });
-    look("loadeddata");
-    for (const ms of [50, 200, 500, 1500]) { await new Promise((r) => setTimeout(r, ms)); look("after+" + ms); }
-    const t = document.createElement("canvas"); t.width = 160; t.height = Math.round((160 * v.videoHeight) / v.videoWidth); const y = t.getContext("2d", { willReadFrequently: true }); y.drawImage(v, 0, 0, t.width, t.height);
-    out.preview = t.toDataURL("image/jpeg", 0.6);
+  // Opens the last clip repeatedly and measures how long each canvas type needs to show its picture.
+  const paintDelay = () => page.evaluate(async () => {
+    const out = {};
+    for (let trial = 0; trial < 4; trial++)
+      for (const cpu of [false, true]) {
+        const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(window.clip);
+        await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error("decode")); void v.play().catch(() => {}); });
+        const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+        const x = c.getContext("2d", cpu ? { willReadFrequently: true } : undefined);
+        const began = Date.now(); let pixel, endedAt = null;
+        do { x.drawImage(v, 0, 0); pixel = [...x.getImageData(14, c.height - 2, 2, 1).data].slice(0, 4); if (pixel[0] >= 16) break; if (v.ended) endedAt ??= Date.now() - began; await new Promise((r) => setTimeout(r, 50)); } while (Date.now() - began < 1500);
+        (out[cpu ? "cpu" : "gpu"] ??= []).push((pixel[0] >= 16 ? Date.now() - began + "ms" : "never") + " " + pixel.join() + (endedAt === null ? "" : " ended@" + endedAt));
+        v.removeAttribute("src"); v.load();
+      }
     return out;
   }).catch((e) => String(e).slice(0, 300));
   try {
@@ -83,7 +87,7 @@ async function step(name, run) {
         await outcome.waitFor({ timeout: 45000 });
         const message = await outcome.innerText();
         console.log("Take", take, "stamp samples:", await page.evaluate(() => window.samples.splice(0)));
-        console.log("Take", take, "decoded again:", JSON.stringify(await decodeAgain()));
+        console.log("Take", take, "time to picture:", JSON.stringify(await paintDelay()));
         const dismiss = page.locator(".message button");
         if (await dismiss.isVisible()) await dismiss.click();
         assert(message.includes("Video saved"), message);
