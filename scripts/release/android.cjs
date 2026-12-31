@@ -7,7 +7,7 @@ const id = "io.github.seniorgis.mqsio.review", dir = "packaging/android/";
 const results = [];
 async function step(name, run) {
   try { results.push({ name, status: "PASS", detail: await run() }); }
-  catch (error) { results.push({ name, status: "FAIL", detail: String(error.message).slice(0, 1200) }); }
+  catch (error) { results.push({ name, status: "FAIL", detail: String(error.message).slice(0, 7000) }); }
   console.log(results.at(-1).status, name, results.at(-1).detail ?? "");
 }
 (async () => {
@@ -18,7 +18,8 @@ async function step(name, run) {
     adb("logcat", "-c");
     const out = adb("shell", "am", "start", "-W", "-n", id + "/com.google.androidbrowserhelper.trusted.LauncherActivity");
     await new Promise((r) => setTimeout(r, 6000));
-    assert(!adb("logcat", "-d", "-b", "crash").includes(id));
+    const crash = adb("logcat", "-d", "-b", "crash");
+    assert(!crash.includes(id), "Crashed: " + crash.slice(0, 6000));
     return out.replace(/\s+/g, " ") + " | top: " + (/ResumedActivity[^\n]*/.exec(adb("shell", "dumpsys", "activity", "activities"))?.[0] ?? "");
   });
   await step("APK in-place upgrade", () => { adb("install", "-r", dir + "upgrade/app-debug.apk"); assert.equal(version(), "2"); });
