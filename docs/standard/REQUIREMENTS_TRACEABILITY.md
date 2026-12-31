@@ -1,0 +1,38 @@
+# Requirements traceability
+
+Requirements: [approved specification](../requirements/MQSIO_STANDARD_APPROVED_V1.md), copied unchanged from the `requirements/mqsio-standard` branch. Baseline: `fc76fd4`. PASS means an automated test ran on this candidate with simulated camera and location unless the row says otherwise.
+
+| ID | Requirement | Code | Test evidence | Result |
+|---|---|---|---|---|
+| STD-001 | Exact developer signature above the footer, not in reports | `src/App.tsx` | `standard.spec.ts` language and Office tests | PASS |
+| STD-002 | Three independent optional logos | `src/inspection/logos.ts`, `InspectionExport.tsx` | `branding.test.ts`; `standard.spec.ts`, all 8 combinations, Word and Excel | PASS |
+| STD-003 | No placeholder or reserved space without logos | `src/inspection/generate.ts` | Same tests, plus 32 reports rendered to PDF in LibreOffice | PASS. Native Microsoft Office NOT RUN |
+| STD-004 | Strict change control and storage compatibility | `src/storage.ts` | `scripts/release/upgrade.cjs`: production `main` to candidate and back | PASS in Chromium |
+| STD-005 | Seven task choices, Inspection default, history unchanged | `src/standard.ts` | `standard.spec.ts`, `data.test.ts`, `storage.test.ts` | PASS |
+| STD-006 | Arabic RTL and English LTR, confirmation, persistence, offline, reports | `src/messages.ts`, `src/standard.ts` | `standard.spec.ts` in ar-SA, en-GB, fr-FR | PASS |
+| §5 | Photo and silent video capture, stamping, media integrity | `src/media/` | `app.spec.ts`, `mqsio.spec.ts`, `stamp.test.ts` | PASS. Physical cameras NOT RUN |
+| §5 | Location: denied, unavailable, stale, timed out, retry | `src/useGeolocation.ts` | `startup-gps.spec.ts` in Chromium and WebKit | PASS. Physical GPS NOT RUN |
+| §5 | Manual coordinate correction | `src/storage.ts` audit path only | `storage.test.ts` | Not applicable: STANDARD has no coordinate editor |
+| §5 | Recovery after restart or interruption | `src/startup.tsx`, `index.html` | `startup-gps.spec.ts`, desktop relaunch tests | PASS |
+| §5 | CSV and ZIP export for GIS use | `src/domain.ts` | `app.spec.ts`; 2,450 worldwide points compared with PROJ, largest difference under 0.001 mm | PASS |
+| §5 | Sharing | `src/App.tsx` | `app.spec.ts` with a simulated share sheet | PASS. Real share targets NOT RUN |
+| §6 | Dependency vulnerabilities | `package.json` | `scripts/check-dependencies.mjs` | PASS: 0 reported on 31 December 2026 |
+| §6 | Untrusted content and data disclosure | `vercel.json`, `src/places.ts` | `release.spec.ts` policy test, `mqsio.spec.ts` place lookup test | PASS |
+| §7 | Phone, tablet and desktop layouts in both languages | `src/style.css` | No horizontal overflow at 5 sizes × 2 languages × 2 screens | PASS |
+| §7 | Readable contrast | `src/style.css` | axe-core: 18 texts below WCAG AA on the camera screen | FAIL. The approved palette is protected, so this needs an owner decision |
+
+## Defects fixed in this candidate
+Each has a test in `e2e/release.spec.ts` that failed on the baseline.
+
+| Defect | Effect before the fix |
+|---|---|
+| A stopped camera left its last frame on screen | An old image could be saved with a new time and location stamp |
+| A paused preview could be captured | Same risk |
+| Camera errors showed raw browser text | English technical text appeared in Arabic, with no advice |
+| Full storage showed raw browser text | The user was not told that the capture was lost |
+| Report files missing after an update | A technical error, or misleading advice in Arabic |
+| Records kept yesterday's date after midnight | New captures seemed to be missing |
+
+Two existing assertions changed because they checked the raw browser text that is now replaced: `app.spec.ts` (camera denied) and `identifiers.spec.ts` (failed save). Both still check that a specific message appears and that nothing is lost.
+
+Also changed: the app asks the browser to protect stored records from automatic eviction, and Office files without a preparer name now show MQSIO, not GeoCamera, as author.
