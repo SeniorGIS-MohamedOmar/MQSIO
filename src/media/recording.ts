@@ -246,6 +246,16 @@ export async function recordedVideoMime(blob: Blob): Promise<string> {
     "The browser produced an unrecognized video container. Use stamped photos instead.",
   );
 }
+function isBlank(frame: HTMLCanvasElement): boolean {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 16;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return false;
+  context.drawImage(frame, 0, 0, 16, 16);
+  return context
+    .getImageData(0, 0, 16, 16)
+    .data.every((value, index) => index % 4 === 3 || value < 8);
+}
 /** Check that the encoded container has a decodable video track before saving it as stamped. */
 export async function validateStampedVideo(blob: Blob): Promise<string> {
   const mime = await recordedVideoMime(blob);
@@ -290,6 +300,12 @@ export async function validateStampedVideo(blob: Blob): Promise<string> {
           "Video stamp validation is unavailable. Use stamped photos instead.",
         );
       context.drawImage(probe, 0, 0);
+      // Some encoders emit an empty black frame before the first picture.
+      const deadline = Date.now() + 3000;
+      while (isBlank(frame) && !probe.ended && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        context.drawImage(probe, 0, 0);
+      }
       for (const x of [0.02, 0.5, 0.98]) {
         const [r, g, b] = context.getImageData(
           Math.floor(frame.width * x),

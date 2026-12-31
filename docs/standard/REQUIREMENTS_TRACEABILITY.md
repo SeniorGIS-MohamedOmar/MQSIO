@@ -22,7 +22,7 @@ Requirements: [approved specification](../requirements/MQSIO_STANDARD_APPROVED_V
 | §7 | Readable contrast | `src/style.css` | axe-core: 18 texts below WCAG AA on the camera screen | FAIL. The approved palette is protected, so this needs an owner decision |
 
 ## Defects fixed in this candidate
-Each has a test in `e2e/release.spec.ts` that failed on the baseline.
+Each has a test in `e2e/release.spec.ts` that failed before the fix.
 
 | Defect | Effect before the fix |
 |---|---|
@@ -32,6 +32,7 @@ Each has a test in `e2e/release.spec.ts` that failed on the baseline.
 | Full storage showed raw browser text | The user was not told that the capture was lost |
 | Report files missing after an update | A technical error, or misleading advice in Arabic |
 | Records kept yesterday's date after midnight | New captures seemed to be missing |
+| A good video that began with one empty black frame was refused | Lost footage. Found in Chrome on an Android emulator, about 1 clip in 5 in one run and 2 in 3 in another |
 | A device whose graphics surface cannot be read back | Photos, report images and logos failed. Found in Safari on a Mac test machine |
 
 Two existing assertions changed because they checked the raw browser text that is now replaced: `app.spec.ts` (camera denied) and `identifiers.spec.ts` (failed save). Both still check that a specific message appears and that nothing is lost.

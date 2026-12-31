@@ -179,3 +179,40 @@ test("photo and reports survive a graphics canvas that cannot be read back", asy
   await page.locator(".inspection-export button.export").click();
   expect((await download).suggestedFilename()).toMatch(/\.(xlsx|docx)$/);
 });
+// Seen in Chrome on an Android emulator: a good clip can start with one empty black frame.
+for (const [name, first, rest, saved] of [
+  ["starts with a black frame", "black", "clip", true],
+  ["never shows a picture", "black", "black", false],
+  ["has a picture without the stamp", "white", "white", false],
+  ["has an unstamped picture after a black frame", "black", "white", false],
+] as const)
+  test(`a video that ${name} is ${saved ? "saved" : "refused"}`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      ({ first, rest }) => {
+        const proto = CanvasRenderingContext2D.prototype as any;
+        const draw = proto.drawImage;
+        let began = 0;
+        proto.drawImage = function (source: any, ...place: number[]) {
+          if (!(source instanceof HTMLVideoElement) || !source.src)
+            return draw.call(this, source, ...place);
+          began ||= Date.now();
+          const paint = Date.now() - began < 200 ? first : rest;
+          if (paint === "clip") return draw.call(this, source, ...place);
+          this.fillStyle = paint;
+          this.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        };
+      },
+      { first, rest },
+    );
+    await openCamera(page);
+    await page.getByRole("button", { name: "Video", exact: true }).click();
+    await page.getByLabel("Start recording").click();
+    await page.waitForTimeout(1500);
+    await page.getByLabel("Stop recording").click();
+    await expect(page.getByRole("status")).toContainText(
+      saved ? "Video saved" : "did not produce a reliable video stamp",
+      { timeout: 15000 },
+    );
+  });
