@@ -1,14 +1,14 @@
 # Platform compatibility
 
-Checked on 31 December 2026 in GitHub Actions. Every camera and position was simulated. No physical phone, tablet or computer was used.
+Checked on 31 December 2026 in GitHub Actions on commit `0878dbf`. Every camera and position was simulated. No physical phone, tablet or computer was used.
 
 | Platform | What ran | Result | Not run |
 |---|---|---|---|
 | Web, Chromium | Full end-to-end suite on Linux, Windows and macOS | PASS | Branded Chrome and Edge |
 | Web, WebKit engine | Startup, location and recovery tests on Linux, Windows and macOS | PASS | Capture and reports |
-| Safari 27.2 on macOS 15 | Real browser, driven automatically | Partial, see below | Physical Mac |
+| Safari 27.2 on macOS 15 | Real browser, driven automatically | PASS: language, photo, reload, Word and Excel. BLOCKED: video, see below | Physical Mac |
 | Safari on iPhone simulator | Real browser, driven automatically | PASS: language, photo, stamped video, reload, Word and Excel | Physical iPhone, Home Screen installation |
-| Android 14 emulator, Chrome 113 | Location, photo, video, offline reload with records kept | PASS | Physical phone, current Chrome, Android 16 |
+| Android 14 emulator, Chrome 113 | Location, photo, five stamped videos, offline reload with records kept | PASS | Physical phone, current Chrome, Android 16 |
 | Android review app | Install, launch, upgrade, launch, uninstall | PASS | Full-screen mode, which needs the owner's domain file and signing key. The emulator opened Chrome's first-run page |
 | Windows installer, unsigned | Install, offline capture and reports, upgrade, uninstall, reinstall with records kept | PASS | Signed build, physical PC, location |
 | macOS app, not notarized | Install, offline capture, upgrade, removal, reinstall with records kept | PASS | Signed build, physical Mac, location |

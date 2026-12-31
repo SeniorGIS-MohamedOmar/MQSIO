@@ -19,8 +19,11 @@
 - User guide in both languages, and draft privacy policy, terms and store texts.
 - Platform compatibility table and a field acceptance form.
 
+**Removed**
+- The two built-in third-party report logos. Users add their own logo files. Existing records, and reports already exported, do not change.
+
 **Unchanged**
-- Name, logo, colours, layout, report design, database and settings. Existing records need no migration.
+- MQSIO name, logo, colours, layout, report design, database and settings. Existing records need no migration.
 
 **Known limits**
 - Records in a report that spans several UTM zones do not show the zone on each row. The CSV does.

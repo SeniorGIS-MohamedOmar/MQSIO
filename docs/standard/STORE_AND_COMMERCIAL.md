@@ -35,7 +35,7 @@ The owner must confirm these with counsel. Google and Apple may treat the option
 ## Owner checklist
 - [ ] Written proof of ownership of the MQSIO name, logo and artwork, including the source of the AI-generated files
 - [ ] Trademark search in the launch countries
-- [ ] Written permission for the bundled NEOM Nature Reserve and Gulf Skyline logos, or approval to remove them
+- [x] No third-party logo ships with the app. The two that did were removed on 31 December 2026
 - [ ] Publisher legal name, support and privacy contacts, policy URL, governing law
 - [ ] Permanent application IDs for Android, Windows and Apple. The current ones are review placeholders
 - [ ] Developer accounts and signing keys, held by the owner

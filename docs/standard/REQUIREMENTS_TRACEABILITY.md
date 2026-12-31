@@ -35,6 +35,8 @@ Each has a test in `e2e/release.spec.ts` that failed before the fix.
 | A good video that began with one empty black frame was refused | Lost footage. Found in Chrome on an Android emulator, about 1 clip in 5 in one run and 2 in 3 in another |
 | A device whose graphics surface cannot be read back | Photos, report images and logos failed. Found in Safari on a Mac test machine |
 
+The two third-party report logos that shipped with the app were removed at the project's request. The logo tests now upload their own files, and the artifact check fails if any other image is bundled.
+
 Two existing assertions changed because they checked the raw browser text that is now replaced: `app.spec.ts` (camera denied) and `identifiers.spec.ts` (failed save). Both still check that a specific message appears and that nothing is lost.
 
 The Android review app also crashed at every launch because its manifest lacked one component of the launcher library. It was fixed, and the emulator check now covers launch before and after an upgrade.

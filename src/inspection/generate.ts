@@ -23,25 +23,22 @@ function activity(r: InspectionDocument["rows"][number], ar?: boolean) {
     ? tasks[r.fieldActivity as keyof typeof tasks]
     : r.fieldActivity;
 }
-export interface ReportLogo extends InspectionImage {
-  label?: string;
-}
+export type ReportLogo = InspectionImage;
 export interface InspectionDocument {
   rows: Omit<InspectionRow, "photo">[];
   images: InspectionImage[];
-  branding: { gulf?: ReportLogo; neom?: ReportLogo; consultant?: ReportLogo };
+  branding: { company?: ReportLogo; owner?: ReportLogo; consultant?: ReportLogo };
   settings: InspectionSettings;
   scopeLabel: string;
   task?: Task;
   ar?: boolean;
 }
-// Existing company/owner assets keep their established identity and placement.
-// The optional consultant is provided by the caller; never invent a logo.
+// Every logo is provided by the user; never invent one.
 function reportLogos(branding: InspectionDocument["branding"]) {
   return [
-    { logo: branding.neom, label: branding.neom?.label ?? "Owner" },
+    { logo: branding.owner, label: "Owner" },
     { logo: branding.consultant, label: "Consultant" },
-    { logo: branding.gulf, label: branding.gulf?.label ?? "Company" },
+    { logo: branding.company, label: "Company" },
   ].flatMap(({ logo, label }) =>
     logo &&
     logo.bytes.byteLength > 0 &&
@@ -126,8 +123,8 @@ export async function generateInspectionXlsx(
   const legacyHeader =
     logos.length === 2 &&
     data.task?.name !== "Other" &&
-    logos[0].logo === data.branding.neom &&
-    logos[1].logo === data.branding.gulf;
+    logos[0].logo === data.branding.owner &&
+    logos[1].logo === data.branding.company;
   const separateLogoRow = logos.length > 0 && !legacyHeader;
   sheet.mergeCells(separateLogoRow ? "A2:H2" : "A1:H2");
   sheet.getRow(1).height = separateLogoRow ? 48 : logos.length ? 34 : 17;
@@ -309,8 +306,8 @@ export async function generateInspectionDocx(
   const legacyHeader =
     logos.length === 2 &&
     data.task?.name !== "Other" &&
-    logos[0].logo === data.branding.neom &&
-    logos[1].logo === data.branding.gulf;
+    logos[0].logo === data.branding.owner &&
+    logos[1].logo === data.branding.company;
   const legacyBrandHeader = () =>
     new D.Table({
       width: { size: 15638, type: D.WidthType.DXA },

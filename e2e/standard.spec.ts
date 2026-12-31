@@ -109,9 +109,11 @@ test("task snapshots, optional logos, GPS provenance and Arabic Office downloads
   for (let mask = 0; mask < 8; mask++) {
     // Mask zero exports with untouched defaults; no logos are opted in.
     if (mask === 1) {
-      await page.locator(".logo-options input[type=file]").nth(1)
-        .setInputFiles("public/mqsio-icon-192.png");
-      await expect(logoChecks.nth(1)).toBeChecked();
+      for (let i = 0; i < 3; i++) {
+        await page.locator(".logo-options input[type=file]").nth(i)
+          .setInputFiles("public/mqsio-icon-192.png");
+        await expect(logoChecks.nth(i)).toBeChecked();
+      }
     }
     if (mask !== 0) {
       for (let i = 0; i < 3; i++)

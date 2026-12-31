@@ -1,6 +1,6 @@
 // Run after npm run build: node scripts/check-standard-release.mjs [dist]
 // Static artifact checks only; does not certify browser, native or store readiness.
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
 const root = resolve(process.argv[2] || "dist");
@@ -48,6 +48,9 @@ check(inline.length > 0 && inline.every(([, code]) =>
   policy.includes("'sha256-" + createHash("sha256").update(code).digest("base64") + "'")
 ), "Inline script hash matches the hosted Content-Security-Policy");
 check(!!read(resolve(root, "mqsio-full-logo.png")), "Bundled MQSIO logo");
+// Only the approved MQSIO artwork may ship. Customer logos come from the user's own files.
+check(readdirSync(root, { recursive: true }).map(String).filter((name) => /\.(png|jpe?g|svg|webp|gif)$/i.test(name))
+  .every((name) => /^(mqsio|geocamera)-(full-logo|icon-\d+)\.png$/.test(name)), "No other logo or image is bundled");
 if (failures.length) {
   console.error(failures.length + " static check(s) failed. Do not certify the artifact.");
   process.exitCode = 1;

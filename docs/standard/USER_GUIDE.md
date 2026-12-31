@@ -18,7 +18,7 @@
 ## Records, reports and backup
 - **Records** shows one day at a time. Choose the date at the top.
 - **Export day** creates a ZIP with `records.csv` and the original media. The CSV has WGS84 and UTM columns and can be loaded into GIS software as delimited text (EPSG:4326, X = `longitude_wgs84`, Y = `latitude_wgs84`).
-- **Export Report** creates Excel or Word with stamped photos. Videos are not included. Company, Consultant and Owner logos are each optional.
+- **Export Report** creates Excel or Word with stamped photos. Videos are not included. Company, Consultant and Owner logos are each optional. The app has no built-in logos: choose a PNG or JPEG from your device.
 - If one report covers more than one UTM zone, the zones are listed under the title but not on each row. Use the CSV, which has the zone for every record.
 - **Export every day.** Records exist only on this device, in this browser or app. Clearing site data, removing the browser profile or losing the device deletes them. Records do not move between the browser and an installed desktop app.
 
@@ -54,7 +54,7 @@
 ### السجلات والتقارير والنسخ الاحتياطي
 - تعرض «السجلات» يومًا واحدًا. اختر التاريخ من الأعلى.
 - «تصدير اليوم» ينشئ ملف ZIP يضم `records.csv` والوسائط الأصلية، ويمكن فتح CSV في برامج نظم المعلومات الجغرافية (EPSG:4326).
-- «تصدير التقرير» ينشئ ملف Excel أو Word بالصور المختومة دون الفيديو. شعارات الشركة والاستشاري والمالك اختيارية ومستقلة.
+- «تصدير التقرير» ينشئ ملف Excel أو Word بالصور المختومة دون الفيديو. شعارات الشركة والاستشاري والمالك اختيارية ومستقلة. لا يضم التطبيق شعارات جاهزة: اختر ملف PNG أو JPEG من جهازك.
 - إذا شمل التقرير أكثر من منطقة UTM فاستخدم CSV لمعرفة منطقة كل سجل.
 - **صدّر بياناتك يوميًا.** السجلات محفوظة على هذا الجهاز فقط. مسح بيانات الموقع أو فقدان الجهاز يحذفها، ولا تنتقل بين المتصفح وتطبيق سطح المكتب.
 

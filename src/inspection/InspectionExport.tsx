@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RecordItem } from "../domain";
 import { readInspectionSettings, type InspectionFormat } from "./data";
-import { defaults, type LogoChoices } from "./logos";
+import type { LogoChoices } from "./logos";
 import { reportTitle, taskLabel, type Task } from "../standard";
 interface Props {
   task: Task;
@@ -22,11 +22,12 @@ export default function InspectionExport({
   onDownload,
 }: Props) {
   const [selected, setSelected] = useState({
-    gulf: false,
-    neom: false,
+    company: false,
+    owner: false,
     consultant: false,
   });
-  const [logos, setLogos] = useState<LogoChoices>(defaults);
+  const [logos, setLogos] = useState<LogoChoices>({});
+  const files = useRef<Record<string, HTMLInputElement | null>>({});
   const valid = !!taskLabel(task, ar);
   const action = ar
     ? "تصدير التقرير"
@@ -78,9 +79,9 @@ export default function InspectionExport({
         readInspectionSettings(),
         {
           logos: {
-            gulf: selected.gulf ? logos.gulf : "",
-            consultant: selected.consultant ? logos.consultant : "",
-            neom: selected.neom ? logos.neom : "",
+            company: selected.company ? logos.company : undefined,
+            consultant: selected.consultant ? logos.consultant : undefined,
+            owner: selected.owner ? logos.owner : undefined,
           },
           task,
           ar,
@@ -163,11 +164,11 @@ export default function InspectionExport({
         <summary>
           {ar ? "شعارات التقرير (اختيارية)" : "Report logos (optional)"}
         </summary>
-        {(["gulf", "consultant", "neom"] as const).map((key) => {
+        {(["company", "consultant", "owner"] as const).map((key) => {
           const label = {
-            gulf: ar ? "الشركة" : "Company",
+            company: ar ? "الشركة" : "Company",
             consultant: ar ? "الاستشاري" : "Consultant",
-            neom: ar ? "المالك" : "Owner",
+            owner: ar ? "المالك" : "Owner",
           }[key];
           return (
             <div key={key}>
@@ -176,14 +177,20 @@ export default function InspectionExport({
                   type="checkbox"
                   disabled={busy}
                   checked={selected[key]}
-                  onChange={(e) =>
-                    setSelected({ ...selected, [key]: e.target.checked })
-                  }
+                  onChange={(e) => {
+                    // An empty slot opens its file picker instead of exporting without a logo.
+                    if (e.target.checked && !logos[key])
+                      files.current[key]?.click();
+                    else setSelected({ ...selected, [key]: e.target.checked });
+                  }}
                 />
                 {label}
               </label>
               <input
                 type="file"
+                ref={(input) => {
+                  files.current[key] = input;
+                }}
                 aria-label={label + (ar ? " — رفع شعار" : " logo file")}
                 disabled={busy}
                 accept="image/png,image/jpeg"
@@ -196,9 +203,7 @@ export default function InspectionExport({
                   e.target.value = "";
                 }}
               />
-              {typeof logos[key] !== "string" && (
-                <small>{logos[key].name}</small>
-              )}
+              {logos[key] && <small>{logos[key].name}</small>}
             </div>
           );
         })}

@@ -163,9 +163,16 @@ test("exports actual stamped photographs into printable Excel and Word reports",
   await report.locator(".logo-options summary").click();
   for (const checkbox of await report.locator(".logo-options input[type=checkbox]").all())
     await expect(checkbox).not.toBeChecked();
-  // The legacy branded layout must remain available by explicit opt-in.
-  await report.getByRole("checkbox", { name: "Company", exact: true }).check();
-  await report.getByRole("checkbox", { name: "Owner", exact: true }).check();
+  // No logo ships with the app: ticking an empty slot asks for a file and selects nothing by itself.
+  const company = report.getByRole("checkbox", { name: "Company", exact: true });
+  const picker = page.waitForEvent("filechooser");
+  await company.click();
+  const chooser = await picker;
+  await expect(company).not.toBeChecked();
+  await chooser.setFiles("public/mqsio-icon-512.png");
+  await expect(company).toBeChecked();
+  await report.getByLabel("Owner logo file").setInputFiles("public/mqsio-icon-192.png");
+  await expect(report.getByRole("checkbox", { name: "Owner", exact: true })).toBeChecked();
   // Verify the entire new workflow can run offline once the PWA has cached its assets.
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -214,17 +221,15 @@ test("exports actual stamped photographs into printable Excel and Word reports",
     expect(sheet.getCell(`H${row}`).value).toBe("07");
   }
   expect(sheet.getCell("A14").value).toContain("Field Inspector");
-  const gulfSource = await readFile(
-    "file_00000000e30c82438648e9277477d724 (2).png",
-  );
-  const neomSource = await readFile("02_logo_3x_navy.png");
+  // PNG width sits at byte 16. The two uploads differ in size, which tells them apart.
+  const widths = (images: Buffer[]) =>
+    images.map((b) => b.readUInt32BE(16)).sort((a, b) => a - b);
   const workbookImages = await Promise.all(
     Object.keys(xlsxZip.files)
       .filter((n) => /^xl\/media\/.+\.png$/.test(n))
       .map((n) => xlsxZip.file(n)!.async("nodebuffer")),
   );
-  expect(workbookImages.some((b) => b.equals(gulfSource))).toBe(true);
-  expect(workbookImages.some((b) => b.equals(neomSource))).toBe(true);
+  expect(widths(workbookImages)).toEqual([192, 512]);
   await page.getByLabel("Report records").selectOption("day");
   await page.getByLabel("Report format").selectOption("docx");
   const docxDownload = page.waitForEvent("download");
@@ -262,8 +267,9 @@ test("exports actual stamped photographs into printable Excel and Word reports",
   }
   const header = await docxZip.file("word/header1.xml")!.async("string");
   expect(header).toContain("Periodic Fence Inspection");
-  expect(header.indexOf("NEOM Nature Reserve")).toBeLessThan(
-    header.indexOf("Gulf Skyline"),
+  expect(header.indexOf('descr="Owner"')).toBeGreaterThan(-1);
+  expect(header.indexOf('descr="Owner"')).toBeLessThan(
+    header.indexOf('descr="Company"'),
   );
   const footer = await docxZip.file("word/footer1.xml")!.async("string");
   expect(footer).toContain("Field Inspector");
@@ -271,11 +277,10 @@ test("exports actual stamped photographs into printable Excel and Word reports",
   expect(footer).toContain("PAGE");
   const docMedia = await Promise.all(
     Object.keys(docxZip.files)
-      .filter((n) => n.startsWith("word/media/") && !docxZip.files[n].dir)
+      .filter((n) => /^word\/media\/.+\.png$/.test(n) && !docxZip.files[n].dir)
       .map((n) => docxZip.file(n)!.async("nodebuffer")),
   );
-  expect(docMedia.some((b) => b.equals(gulfSource))).toBe(true);
-  expect(docMedia.some((b) => b.equals(neomSource))).toBe(true);
+  expect(widths(docMedia)).toEqual([192, 512]);
   // Confirm the embedded JPEG contains the permanent burgundy stamp band.
   const jpegPath = Object.keys(xlsxZip.files).find((n) =>
     /^xl\/media\/.+\.jpeg$/.test(n),
