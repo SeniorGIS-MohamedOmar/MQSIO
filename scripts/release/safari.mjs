@@ -15,7 +15,11 @@ const capabilities = {
   browserName: "safari",
   ...(target === "ios" ? { platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": process.env.SIMULATOR } : {}),
 };
-const opened = await call("POST", "/session", { capabilities: { alwaysMatch: capabilities } });
+// A cold simulator can miss the driver's connection window, so allow further attempts.
+let opened;
+for (let attempt = 1; !opened; attempt++)
+  try { opened = await call("POST", "/session", { capabilities: { alwaysMatch: capabilities } }); }
+  catch (error) { console.log("Connection attempt", attempt, String(error)); if (attempt === 4) throw error; }
 const session = "/session/" + opened.sessionId;
 console.log("Browser", JSON.stringify(opened.capabilities));
 const run = (script, ...args) =>
