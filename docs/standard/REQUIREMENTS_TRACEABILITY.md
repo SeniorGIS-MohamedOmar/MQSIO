@@ -1,6 +1,6 @@
 # Requirements traceability
 
-Requirements: [approved specification](../requirements/MQSIO_STANDARD_APPROVED_V1.md), copied unchanged from the `requirements/mqsio-standard` branch. Baseline: `fc76fd4`. PASS means an automated test ran on this candidate with simulated camera and location unless the row says otherwise.
+Requirements: [approved specification](../requirements/MQSIO_STANDARD_APPROVED_V1.md), copied unchanged from the `requirements/mqsio-standard` branch. Baseline: `fc76fd4`. PASS means an automated test ran on this candidate with simulated camera and location unless the row says otherwise. Results per device and browser are in [platform compatibility](PLATFORM_COMPATIBILITY.md).
 
 | ID | Requirement | Code | Test evidence | Result |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Requirements: [approved specification](../requirements/MQSIO_STANDARD_APPROVED_V
 | STD-004 | Strict change control and storage compatibility | `src/storage.ts` | `scripts/release/upgrade.cjs`: production `main` to candidate and back | PASS in Chromium |
 | STD-005 | Seven task choices, Inspection default, history unchanged | `src/standard.ts` | `standard.spec.ts`, `data.test.ts`, `storage.test.ts` | PASS |
 | STD-006 | Arabic RTL and English LTR, confirmation, persistence, offline, reports | `src/messages.ts`, `src/standard.ts` | `standard.spec.ts` in ar-SA, en-GB, fr-FR | PASS |
-| §5 | Photo and silent video capture, stamping, media integrity | `src/media/` | `app.spec.ts`, `mqsio.spec.ts`, `stamp.test.ts` | PASS. Physical cameras NOT RUN |
+| §5 | Photo and silent video capture, stamping, media integrity | `src/media/` | `app.spec.ts`, `mqsio.spec.ts`, `stamp.test.ts` | PASS in Chromium, Chrome on an Android emulator and Safari on an iPhone simulator. Physical cameras NOT RUN |
 | §5 | Location: denied, unavailable, stale, timed out, retry | `src/useGeolocation.ts` | `startup-gps.spec.ts` in Chromium and WebKit | PASS. Physical GPS NOT RUN |
 | §5 | Manual coordinate correction | `src/storage.ts` audit path only | `storage.test.ts` | Not applicable: STANDARD has no coordinate editor |
 | §5 | Recovery after restart or interruption | `src/startup.tsx`, `index.html` | `startup-gps.spec.ts`, desktop relaunch tests | PASS |
@@ -32,7 +32,10 @@ Each has a test in `e2e/release.spec.ts` that failed on the baseline.
 | Full storage showed raw browser text | The user was not told that the capture was lost |
 | Report files missing after an update | A technical error, or misleading advice in Arabic |
 | Records kept yesterday's date after midnight | New captures seemed to be missing |
+| A device whose graphics surface cannot be read back | Photos, report images and logos failed. Found in Safari on a Mac test machine |
 
 Two existing assertions changed because they checked the raw browser text that is now replaced: `app.spec.ts` (camera denied) and `identifiers.spec.ts` (failed save). Both still check that a specific message appears and that nothing is lost.
+
+The Android review app also crashed at every launch because its manifest lacked one component of the launcher library. It was fixed, and the emulator check now covers launch before and after an upgrade.
 
 Also changed: the app asks the browser to protect stored records from automatic eviction, and Office files without a preparer name now show MQSIO, not GeoCamera, as author.

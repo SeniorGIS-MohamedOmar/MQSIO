@@ -5,6 +5,7 @@
 **Fixed**
 - A camera that stops or pauses can no longer save its frozen image as a new photo.
 - Clear Arabic and English messages for camera problems, full storage and reports after an update.
+- Photos and reports work on devices whose graphics surface cannot be read back. Video there still fails with a message.
 - Captures after midnight appear in Records at once.
 
 **Security**
@@ -15,6 +16,7 @@
 **New for review**
 - Unsigned Windows and macOS installers, and an Android test app.
 - User guide in both languages, and draft privacy policy, terms and store texts.
+- Platform compatibility table and a field acceptance form.
 
 **Unchanged**
 - Name, logo, colours, layout, report design, database and settings. Existing records need no migration.

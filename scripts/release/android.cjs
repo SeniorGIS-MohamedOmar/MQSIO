@@ -48,13 +48,21 @@ async function step(name, run) {
       await page.getByLabel("Capture photo").click();
       await page.getByText(/Photo saved/).waitFor();
     });
-    await step("Stamped video", async () => {
-      await page.getByRole("button", { name: "Video", exact: true }).click();
-      await page.getByLabel("Start recording").click();
-      await page.waitForTimeout(3000);
-      await page.getByLabel("Stop recording").click();
-      await page.getByText(/Video saved/).waitFor();
-    });
+    await step("Switch to video", () => page.getByRole("button", { name: "Video", exact: true }).click());
+    for (let take = 1; take <= 3; take++)
+      await step("Stamped video " + take, async () => {
+        const began = Date.now();
+        await page.getByLabel("Start recording").click();
+        await page.waitForTimeout(3000);
+        await page.getByLabel("Stop recording").click();
+        const outcome = page.getByRole("status").filter({ hasNotText: /Photo saved|Camera ready/ });
+        await outcome.waitFor();
+        const message = await outcome.innerText();
+        assert(message.includes("Video saved"), message);
+        const frames = await page.locator("video").evaluate((v) => v.getVideoPlaybackQuality().totalVideoFrames);
+        await page.locator(".message button").click();
+        return (Date.now() - began) + " ms, camera frames so far " + frames;
+      });
     await step("Offline reload keeps records", async () => {
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
       adb("reverse", "--remove", "tcp:4173");
@@ -66,6 +74,12 @@ async function step(name, run) {
     });
     await page.screenshot({ path: "android-results/chrome.png" });
   } finally {
+    if (results.some((r) => r.status !== "PASS")) {
+      console.log("App message:", await page.locator(".message").innerText({ timeout: 2000 }).catch((e) => String(e.message).slice(0, 80)));
+      console.log("Load:", adb("shell", "uptime"));
+      console.log("Crashes:", adb("logcat", "-d", "-b", "crash").slice(-3000));
+      console.log("Chrome:", adb("logcat", "-d", "-s", "chromium:*", "ActivityManager:I", "lowmemorykiller:*", "MediaCodec:E").slice(-5000));
+    }
     fs.writeFileSync("android-results/results.json", JSON.stringify(results, null, 2));
     await context.close().catch(() => {});
     await device.close();

@@ -10,6 +10,8 @@ Offline field documentation in Arabic and English: stamped photos and silent vid
 | [Installation, support and rollback](docs/standard/INSTALLATION_SUPPORT_ROLLBACK.md) | Support |
 | [Architecture and build](docs/standard/ARCHITECTURE.md) | Developers |
 | [Requirements traceability](docs/standard/REQUIREMENTS_TRACEABILITY.md) | Reviewers |
+| [Platform compatibility](docs/standard/PLATFORM_COMPATIBILITY.md) | Everyone |
+| [Field acceptance form](docs/standard/FIELD_ACCEPTANCE.md) | Field staff, owner |
 | [Release notes](docs/standard/RELEASE_NOTES.md) | Everyone |
 | [Store disclosures and commercial checklist](docs/standard/STORE_AND_COMMERCIAL.md) | Owner |
 
