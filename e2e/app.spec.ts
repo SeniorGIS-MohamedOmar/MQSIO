@@ -93,7 +93,9 @@ test("reports unavailable camera without losing the interface", async ({
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Enable camera" }).click();
-  await expect(page.getByRole("status")).toContainText("Camera access denied");
+  await expect(page.getByRole("status")).toContainText(
+    "Camera access was denied",
+  );
   await expect(page.getByLabel("Project name")).toBeEditable();
 });
 

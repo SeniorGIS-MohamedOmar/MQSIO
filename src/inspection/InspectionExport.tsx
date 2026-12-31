@@ -50,6 +50,7 @@ export default function InspectionExport({
     setRunning(true);
     onBusyChange(true);
     setError("");
+    let toolLoaded = false;
     setProgress(
       ar
         ? "جارٍ إعداد التقرير…"
@@ -58,7 +59,18 @@ export default function InspectionExport({
           : "Preparing report…",
     );
     try {
-      const { exportInspectionReport } = await import("./export");
+      // After an update the open page can refer to report files that no longer exist.
+      const { exportInspectionReport } = await import("./export").catch(
+        (cause) => {
+          throw new Error(
+            ar
+              ? "تعذر تحميل أداة التقارير. اتصل بالإنترنت وأعد فتح MQSIO ثم حاول مجددًا. لم تتغير السجلات."
+              : "The report tool could not load. Connect to the Internet, reopen MQSIO and try again. Your records are unchanged.",
+            { cause },
+          );
+        },
+      );
+      toolLoaded = true;
       const result = await exportInspectionReport(
         records,
         scope === "all" ? { kind: "all" } : { kind: "day", day },
@@ -93,7 +105,7 @@ export default function InspectionExport({
       else {
         setProgress("");
         setError(
-          ar
+          ar && toolLoaded
             ? "تعذر تصدير التقرير. تحقق من الصور وحاول تصدير يوم واحد. لم تتغير السجلات."
             : error instanceof Error
               ? error.message

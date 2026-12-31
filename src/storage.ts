@@ -101,6 +101,11 @@ export async function saveCaptureRecord(record: RecordItem) {
       /* Already completed or aborted. */
     }
     await transaction.done.catch(() => {});
+    if ((error as { name?: string } | null)?.name === "QuotaExceededError")
+      throw new Error(
+        "Device storage is full. This capture was not saved. Existing records are unchanged. Export your records, free some space and try again.",
+        { cause: error },
+      );
     throw error;
   }
 }

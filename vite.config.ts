@@ -1,7 +1,15 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import vercel from "./vercel.json";
+// Preview and browser tests run under the same security headers as the hosted site.
+const securityHeaders = Object.fromEntries(
+  vercel.headers
+    .find((rule) => rule.source === "/(.*)")!
+    .headers.map(({ key, value }) => [key, value]),
+);
 export default defineConfig({
+  preview: { host: "127.0.0.1", headers: securityHeaders },
   worker: { format: "es" },
   plugins: [
     react(),

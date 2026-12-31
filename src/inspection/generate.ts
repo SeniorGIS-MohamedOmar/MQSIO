@@ -93,7 +93,7 @@ export async function generateInspectionXlsx(
 ): Promise<Uint8Array> {
   const ExcelJS = (await import("exceljs")).default;
   const book = new ExcelJS.Workbook();
-  book.creator = data.settings.preparedBy || "GeoCamera";
+  book.creator = data.settings.preparedBy || "MQSIO";
   book.subject = reportTitle(data.task, data.ar);
   const sheet = book.addWorksheet(
     data.ar
@@ -450,7 +450,7 @@ export async function generateInspectionDocx(
       }),
   );
   const doc = new D.Document({
-    creator: data.settings.preparedBy || "GeoCamera",
+    creator: data.settings.preparedBy || "MQSIO",
     title: reportTitle(data.task, data.ar),
     styles: {
       default: {

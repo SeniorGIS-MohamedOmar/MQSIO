@@ -117,8 +117,9 @@ test("overlapping clicks and failed saves do not skip or duplicate identifiers",
   await page
     .getByRole("button", { name: "Capture photo", exact: true })
     .click();
+  // The raw browser text is replaced by an actionable message.
   await expect(page.getByRole("status")).toContainText(
-    "Simulated failed capture save",
+    "Device storage is full. This capture was not saved.",
   );
   await expect(page.getByLabel("Asset ID")).toHaveValue("A008");
   expect(await rows(page)).toHaveLength(1);

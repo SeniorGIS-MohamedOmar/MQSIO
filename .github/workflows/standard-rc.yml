@@ -1,0 +1,43 @@
+name: STANDARD release candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/project-thread-c6pxz5"]
+permissions:
+  contents: read
+jobs:
+  web:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24.22.3"
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/check-dependencies.mjs
+      - run: npm run build
+      - run: node scripts/check-standard-release.mjs
+      - run: npm test
+      - run: npx playwright install --with-deps chromium webkit
+      - name: WebKit startup, GPS and recovery
+        run: npm run test:webkit -- --workers=1
+      - name: Chromium regression
+        if: ${{ !cancelled() }}
+        run: npm run test:e2e -- --workers=2
+      - name: Update and rollback on one browser profile
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          git fetch --depth=1 origin main
+          git worktree add ../previous FETCH_HEAD
+          (cd ../previous && npm ci --no-audit --no-fund && npm run build)
+          node scripts/release/upgrade.cjs ../previous/dist dist

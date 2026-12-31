@@ -2,6 +2,7 @@
 // Static artifact checks only; does not certify browser, native or store readiness.
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { createHash } from "node:crypto";
 const root = resolve(process.argv[2] || "dist");
 const failures = [];
 function check(condition, label) {
@@ -41,6 +42,11 @@ for (const size of [180,192,512]) {
     ), name + " manifest entry");
   }
 }
+const policy = read(resolve("vercel.json"))?.toString() ?? "";
+const inline = [...index.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)];
+check(inline.length > 0 && inline.every(([, code]) =>
+  policy.includes("'sha256-" + createHash("sha256").update(code).digest("base64") + "'")
+), "Inline script hash matches the hosted Content-Security-Policy");
 check(!!read(resolve(root, "mqsio-full-logo.png")), "Bundled MQSIO logo");
 if (failures.length) {
   console.error(failures.length + " static check(s) failed. Do not certify the artifact.");

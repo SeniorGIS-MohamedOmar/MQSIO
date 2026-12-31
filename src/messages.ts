@@ -84,6 +84,18 @@ const messages: Record<string, string> = {
     "تعذر حفظ إعدادات المشروع. الإعدادات السابقة محفوظة.",
   "Camera requires HTTPS and a supported browser.":
     "تتطلب الكاميرا اتصال HTTPS ومتصفحًا مدعومًا.",
+  "Camera access was denied. Allow the camera for this site or app in the browser or device settings, then try again.":
+    "رُفض الوصول إلى الكاميرا. اسمح بالكاميرا لهذا الموقع أو التطبيق من إعدادات المتصفح أو الجهاز ثم أعد المحاولة.",
+  "No suitable camera was found on this device.":
+    "لم يُعثر على كاميرا مناسبة في هذا الجهاز.",
+  "The camera could not start. Close other apps that use it, then try again.":
+    "تعذر تشغيل الكاميرا. أغلق التطبيقات الأخرى التي تستخدمها ثم أعد المحاولة.",
+  "The camera stopped. Enable the camera again to continue.":
+    "توقفت الكاميرا. فعّل الكاميرا مجددًا للمتابعة.",
+  "The camera image is not live. No photo was saved. Wait for a moving image or reopen the camera.":
+    "صورة الكاميرا ليست مباشرة. لم تُحفظ أي صورة. انتظر عودة الصورة الحية أو أعد فتح الكاميرا.",
+  "Device storage is full. This capture was not saved. Existing records are unchanged. Export your records, free some space and try again.":
+    "مساحة التخزين ممتلئة. لم تُحفظ هذه اللقطة ولم تتغير السجلات السابقة. صدّر سجلاتك ووفّر مساحة ثم أعد المحاولة.",
   "Camera ready. Video records without audio.":
     "الكاميرا جاهزة. يُسجّل الفيديو دون صوت.",
   "Wait for the camera image to load.": "انتظر تحميل صورة الكاميرا.",
@@ -99,6 +111,26 @@ const messages: Record<string, string> = {
   "Permission denied": "رُفض الإذن",
   "Requested device not found": "الجهاز المطلوب غير متاح",
 };
+/** Browsers word camera errors differently; keep one actionable message for each cause. */
+export function cameraFailure(error: unknown): unknown {
+  switch ((error as { name?: string } | null)?.name) {
+    case "NotAllowedError":
+    case "SecurityError":
+      return new Error(
+        "Camera access was denied. Allow the camera for this site or app in the browser or device settings, then try again.",
+      );
+    case "NotFoundError":
+    case "OverconstrainedError":
+      return new Error("No suitable camera was found on this device.");
+    case "NotReadableError":
+    case "AbortError":
+      return new Error(
+        "The camera could not start. Close other apps that use it, then try again.",
+      );
+    default:
+      return error;
+  }
+}
 export function localized(message: string, ar: boolean): string {
   if (!ar) return message;
   if (Object.hasOwn(messages, message)) return messages[message];

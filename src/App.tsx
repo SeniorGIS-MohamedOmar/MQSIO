@@ -32,7 +32,7 @@ import {
   readTask,
   type Task,
 } from "./standard";
-import { localized } from "./messages";
+import { cameraFailure, localized } from "./messages";
 const defaults: Settings = { project: "", stage: "", asset: "" };
 function readSettings(): Settings {
   try {
@@ -159,7 +159,8 @@ export default function App() {
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [day, setDay] = useState(localDay());
+  const [day, setDay] = useState(localDay);
+  const currentDay = useRef(day);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const recordingSession = useRef<StampedRecording | null>(null);
@@ -284,10 +285,19 @@ export default function App() {
         return;
       }
       stream.current = s;
+      // An ended track leaves its last frame in the preview. Never offer it for capture.
+      s.getVideoTracks().forEach((track) =>
+        track.addEventListener("ended", () => {
+          if (!mounted.current || stream.current !== s) return;
+          stream.current = null;
+          setCamera(false);
+          setMessage("The camera stopped. Enable the camera again to continue.");
+        }),
+      );
       setCamera(true);
       setMessage("Camera ready. Video records without audio.");
     } catch (e) {
-      notify(e);
+      notify(cameraFailure(e));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -295,6 +305,14 @@ export default function App() {
   }
   async function persist(item: RecordItem, startingAsset: string) {
     await saveCaptureRecord(item);
+    // Ask the browser not to evict local evidence under storage pressure. Refusal is harmless.
+    void navigator.storage?.persist?.().catch(() => {});
+    // Past midnight, keep showing today's records unless another date was chosen.
+    if (item.day !== currentDay.current) {
+      const previous = currentDay.current;
+      currentDay.current = item.day;
+      setDay((shown) => (shown === previous ? item.day : shown));
+    }
     let nextSaved = true;
     // Never overwrite a starting ID manually edited while encoding/saving was in progress.
     if (
@@ -320,6 +338,13 @@ export default function App() {
     try {
       const v = video.current;
       if (!v?.videoWidth) throw new Error("Wait for the camera image to load.");
+      const track = stream.current?.getVideoTracks()[0];
+      if (track?.readyState !== "live" || track.muted || v.paused) {
+        if (v.paused) void v.play().catch(() => {});
+        throw new Error(
+          "The camera image is not live. No photo was saved. Wait for a moving image or reopen the camera.",
+        );
+      }
       const startingAsset = latestSettings.current.asset;
       const meta = base("photo", "image/jpeg");
       const canvas = document.createElement("canvas");
