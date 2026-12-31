@@ -26,6 +26,10 @@ async function step(name, run) {
   await step("APK in-place upgrade", () => { adb("install", "-r", dir + "upgrade/app-debug.apk"); assert.equal(version(), "2"); });
   await step("APK launches after the upgrade", launch);
   await step("APK uninstall", () => { adb("uninstall", id); assert(!adb("shell", "pm", "list", "packages").includes(id)); });
+  // The first minutes after boot run background updates that starve the software video encoder.
+  const load = () => Number(adb("shell", "cat", "/proc/loadavg").split(" ")[0]);
+  for (let i = 0; i < 40 && load() > 4; i++) await new Promise((r) => setTimeout(r, 6000));
+  console.log("Load before the browser checks:", load());
   const [device] = await _android.devices();
   adb("reverse", "tcp:4173", "tcp:4173");
   adb("shell", "pm", "grant", "com.android.chrome", "android.permission.CAMERA");
@@ -55,8 +59,8 @@ async function step(name, run) {
         await page.getByLabel("Start recording").click();
         await page.waitForTimeout(3000);
         await page.getByLabel("Stop recording").click();
-        const outcome = page.getByRole("status").filter({ hasNotText: /Photo saved|Camera ready/ });
-        await outcome.waitFor();
+        const outcome = page.getByRole("status").filter({ hasNotText: /Photo saved|Camera ready|^Recording stamped video|Finalizing|Validating|Checking/ });
+        await outcome.waitFor({ timeout: 45000 });
         const message = await outcome.innerText();
         assert(message.includes("Video saved"), message);
         const frames = await page.locator("video").evaluate((v) => v.getVideoPlaybackQuality().totalVideoFrames);
