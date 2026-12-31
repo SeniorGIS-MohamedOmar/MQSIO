@@ -2,7 +2,7 @@
 // Usage: node scripts/release/safari.mjs <macos|ios>. Writes results and a screenshot to safari-<target>/.
 import { mkdirSync, writeFileSync } from "node:fs";
 const target = process.argv[2];
-const driver = "http://127.0.0.1:4444";
+const driver = "http://localhost:4444";
 const url = "http://localhost:4173/";
 const results = [];
 async function call(method, path, body) {
@@ -13,7 +13,7 @@ async function call(method, path, body) {
 }
 const capabilities = {
   browserName: "safari",
-  ...(target === "ios" ? { platformName: "iOS", "safari:useSimulator": true, "safari:deviceType": "iPhone" } : {}),
+  ...(target === "ios" ? { platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": process.env.SIMULATOR } : {}),
 };
 const opened = await call("POST", "/session", { capabilities: { alwaysMatch: capabilities } });
 const session = "/session/" + opened.sessionId;

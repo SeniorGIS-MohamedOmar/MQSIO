@@ -5,7 +5,7 @@ android {
     compileSdk 36
     defaultConfig {
         applicationId providers.gradleProperty("mqsioApplicationId").get()
-        minSdk 23
+        minSdk 24
         targetSdk 36
         versionCode providers.gradleProperty("mqsioVersionCode").get().toInteger()
         versionName "2.0.0"
@@ -16,4 +16,4 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.6.2" }
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0" }

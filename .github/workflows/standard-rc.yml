@@ -64,10 +64,10 @@ jobs:
           sudo safaridriver --enable
           if [ "${{ matrix.target }}" = ios ]; then
             device=$(xcrun simctl list devices available | grep -E "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}")
-            xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b; xcrun simctl list devices booted
+            export SIMULATOR=$device; xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b; xcrun simctl list devices booted
           fi
           safaridriver --port 4444 &
-          sleep 4
+          curl --silent --retry 60 --retry-delay 1 --retry-all-errors http://localhost:4444/status
           node scripts/release/safari.mjs ${{ matrix.target }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -143,12 +143,12 @@ jobs:
         working-directory: packaging/android
         run: |
           export JAVA_HOME=$JAVA_HOME_17_X64
-          gradle --no-daemon assembleDebug bundleRelease lintDebug
+          ./gradlew --no-daemon assembleDebug bundleRelease lintDebug
           mkdir release upgrade
           cp app/build/outputs/apk/debug/app-debug.apk release/MQSIO-STANDARD-2.0.0-android-REVIEW-debug-signed.apk
           cp app/build/outputs/bundle/release/app-release.aab release/MQSIO-STANDARD-2.0.0-android-UNSIGNED.aab
           cp app/build/reports/lint-results-debug.txt release/ 2>/dev/null || true
-          gradle --no-daemon assembleDebug -PmqsioVersionCode=2
+          ./gradlew --no-daemon assembleDebug -PmqsioVersionCode=2
           cp app/build/outputs/apk/debug/app-debug.apk upgrade/
           tools=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $tools/aapt2 dump badging release/*.apk | grep -E "^package|targetSdk|uses-permission|application-label:"

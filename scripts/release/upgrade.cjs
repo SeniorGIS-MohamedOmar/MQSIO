@@ -27,13 +27,15 @@ const snapshot = (page) =>
       db.transaction("records").objectStore("records").getAll().onsuccess = (e) => ok(e.target.result);
     });
     const version = db.version;
+    const settings = { ...localStorage };
+    delete settings["mqsio-language"]; // Added by the first start of the new version.
     db.close();
     const records = [];
     for (const { blob, ...rest } of rows) {
       const hash = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
       records.push({ ...rest, size: blob.size, sha256: [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("") });
     }
-    return { version, records, settings: { ...localStorage } };
+    return { version, records, settings };
   });
 (async () => {
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
@@ -50,10 +52,18 @@ const snapshot = (page) =>
     const page = context.pages()[0];
     const entry = () => page.evaluate(() => document.querySelector("script[type=module]").src);
     await page.goto(url);
-    await page.getByRole("button", { name: "Confirm language" }).click();
+    // Production v2.0 has no language confirmation or field task yet.
+    const ready = async () => {
+      const confirm = page.getByRole("button", { name: "Confirm language" });
+      await confirm.or(page.getByLabel("Project name")).first().waitFor();
+      if (await confirm.isVisible()) await confirm.click();
+      await page.getByLabel("Project name").waitFor();
+      await page.locator(".launch-screen").waitFor({ state: "detached" });
+    };
+    await ready();
     await page.getByLabel("Project name").fill("موقع Upgrade");
     await page.getByLabel("Asset ID").fill("UP-009");
-    await page.getByLabel("Field task").selectOption("Survey");
+    if (await page.getByLabel("Field task").count()) await page.getByLabel("Field task").selectOption("Survey");
     await page.getByText("● GPS FIX").waitFor();
     await page.getByRole("button", { name: "Enable camera" }).click();
     await page.waitForFunction(() => document.querySelector("video")?.videoWidth > 0);
@@ -78,7 +88,7 @@ const snapshot = (page) =>
       });
       await context.setOffline(true);
       await page.reload();
-      await page.getByLabel("Project name").waitFor();
+      await ready();
       assert.equal(new URL(await entry()).pathname, expected);
       assert.notEqual(await entry(), old);
       assert.deepEqual(await snapshot(page), before);
