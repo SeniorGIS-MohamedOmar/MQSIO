@@ -32,7 +32,7 @@ Each has a test in `e2e/release.spec.ts` that failed before the fix.
 | Full storage showed raw browser text | The user was not told that the capture was lost |
 | Report files missing after an update | A technical error, or misleading advice in Arabic |
 | Records kept yesterday's date after midnight | New captures seemed to be missing |
-| A good video that began with one empty black frame was refused | Lost footage. Found in Chrome on an Android emulator, about 1 clip in 5 in one run and 2 in 3 in another |
+| A good video was refused because Chrome on Android had not drawn it yet | Lost footage, in 6 of 18 clips across the four emulator runs that logged the app's message |
 | A device whose graphics surface cannot be read back | Photos, report images and logos failed. Found in Safari on a Mac test machine |
 
 The two third-party report logos that shipped with the app were removed at the project's request. The logo tests now upload their own files, and the artifact check fails if any other image is bundled.
@@ -42,3 +42,6 @@ Two existing assertions changed because they checked the raw browser text that i
 The Android review app also crashed at every launch because its manifest lacked one component of the launcher library. It was fixed, and the emulator check now covers launch before and after an upgrade.
 
 Also changed: the app asks the browser to protect stored records from automatic eviction, and Office files without a preparer name now show MQSIO, not GeoCamera, as author.
+
+## Known test behaviour
+`standard.spec.ts` "task snapshots…" fails now and then while waiting for the offline worker to control the page. The baseline does the same. It happens when the page reloads while the worker is still installing. The worker is active, and reopening the app offline worked in all 6 observed cases. The test was left strict.

@@ -5,7 +5,7 @@
 **Fixed**
 - A camera that stops or pauses can no longer save its frozen image as a new photo.
 - Clear Arabic and English messages for camera problems, full storage and reports after an update.
-- A good video that begins with an empty black frame is now saved. Videos without the stamp are still refused.
+- Good videos are no longer refused in Chrome on Android. Videos without the stamp are still refused.
 - Photos and reports work on devices whose graphics surface cannot be read back. Video there still fails with a message.
 - Captures after midnight appear in Records at once.
 
