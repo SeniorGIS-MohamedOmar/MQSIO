@@ -2,6 +2,19 @@
 
 تطبيق PWA محلي لتوثيق المواقع باستخدام React + TypeScript + Vite. لا يحتاج Backend أو تسجيل دخول.
 
+Offline field documentation in Arabic and English: stamped photos and silent video, GPS with WGS84 and UTM, daily CSV and media export, and Word or Excel reports. Records stay on the device.
+
+| Read this | For |
+|---|---|
+| [User guide / دليل الاستخدام](docs/standard/USER_GUIDE.md) | Field staff |
+| [Installation, support and rollback](docs/standard/INSTALLATION_SUPPORT_ROLLBACK.md) | Support |
+| [Architecture and build](docs/standard/ARCHITECTURE.md) | Developers |
+| [Requirements traceability](docs/standard/REQUIREMENTS_TRACEABILITY.md) | Reviewers |
+| [Release notes](docs/standard/RELEASE_NOTES.md) | Everyone |
+| [Store disclosures and commercial checklist](docs/standard/STORE_AND_COMMERCIAL.md) | Owner |
+
+Copyright Mohamed Omar Saleh. All rights reserved. Third-party packages keep their own licences, listed in `public/THIRD_PARTY_NOTICES.txt`.
+
 ## التشغيل
 
 ```sh

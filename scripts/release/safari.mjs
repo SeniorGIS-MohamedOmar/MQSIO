@@ -42,6 +42,21 @@ try {
   await step("Secure context and required APIs", `return { secure: isSecureContext, sw: "serviceWorker" in navigator, camera: !!navigator.mediaDevices, share: !!navigator.share, recorder: typeof MediaRecorder, mp4: self.MediaRecorder?.isTypeSupported("video/mp4"), canvasStream: !!HTMLCanvasElement.prototype.captureStream, ua: navigator.userAgent }`);
   await step("Language confirmation, Arabic RTL", `(await wait(() => button("Confirm language") || button("تأكيد"), "confirm")).click(); await wait(() => !document.querySelector(".launch-screen"), "splash"); const s = [...document.querySelectorAll(".card select")][0]; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "ar"); s.dispatchEvent(new Event("change", { bubbles: true })); await wait(() => document.documentElement.dir === "rtl", "rtl"); if (document.documentElement.scrollWidth > innerWidth) throw new Error("horizontal overflow"); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "en"); s.dispatchEvent(new Event("change", { bubbles: true })); await wait(() => document.documentElement.dir === "ltr", "ltr"); return document.querySelector(".developer-signature").textContent`);
   await step("Service worker controls the page", `await wait(() => navigator.serviceWorker?.controller, "controller"); return true`);
+  await step("Diagnostic: image encoders in this browser", `
+    const out = {}; const size = (b) => b ? b.type + ":" + b.size : "null";
+    const live = document.createElement("video"); live.muted = true; live.playsInline = true;
+    try { live.srcObject = await navigator.mediaDevices.getUserMedia({ video: true }); await live.play(); await new Promise((r) => setTimeout(r, 1000)); out.video = live.videoWidth + "x" + live.videoHeight; } catch (e) { out.video = String(e); }
+    for (const soft of [false, true]) for (const source of ["fill", "video"]) for (const [w, h] of [[640, 480], [1920, 1080]]) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: soft });
+      x.fillStyle = "#681b35"; x.fillRect(0, 0, w, h); if (source === "video" && live.videoWidth) x.drawImage(live, 0, 0, w, h);
+      const key = [source, w, soft ? "cpu" : "default"].join("-");
+      const timed = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r("timeout"), 4000))]);
+      const show = (v) => v === "timeout" ? v : size(v);
+      out[key] = { jpeg: show(await timed(new Promise((r) => c.toBlob(r, "image/jpeg", 0.92)))), jpegDefault: show(await timed(new Promise((r) => c.toBlob(r, "image/jpeg")))), png: show(await timed(new Promise((r) => c.toBlob(r, "image/png")))), dataUrl: c.toDataURL("image/jpeg", 0.92).slice(0, 23) + ":" + c.toDataURL("image/jpeg", 0.92).length, pixel: [...x.getImageData(5, 5, 1, 1).data].join() };
+    }
+    try { const o = new OffscreenCanvas(640, 480); o.getContext("2d").fillRect(0, 0, 9, 9); out.offscreen = size(await o.convertToBlob({ type: "image/jpeg" })); } catch (e) { out.offscreen = String(e); }
+    live.srcObject?.getTracks().forEach((t) => t.stop());
+    return out`);
   await step("Photo from simulated camera saved to IndexedDB", `button("Enable camera").click(); await wait(() => document.querySelector(".viewfinder video").videoWidth, "camera"); await new Promise((r) => setTimeout(r, 800)); button("Capture photo").click(); const r = await wait(async () => (await rows())[0], "record"); return { bytes: r.blob.size, type: r.blob.type, location: r.location }`);
   await step("Stamped video", `button("Video").click(); await new Promise((r) => setTimeout(r, 300)); button("Start recording").click(); await new Promise((r) => setTimeout(r, 3000)); button("Stop recording").click(); const r = await wait(async () => (await rows()).find((x) => x.kind === "video"), "video", 25000); return { bytes: r.blob.size, mime: r.mime }`);
   await step("Reload keeps records", `return (await rows()).length`);

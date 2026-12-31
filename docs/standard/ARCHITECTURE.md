@@ -34,7 +34,7 @@ node scripts/release/upgrade.cjs <previous-dist> dist
 node scripts/release/notices.mjs      # after any dependency change
 ```
 
-Desktop, run on the target system after the web build: `cd packaging/desktop && npm ci && npm run dist`. Android, with JDK 17 and SDK 36: `cd packaging/android && ./gradlew assembleDebug bundleRelease`. The workflows `.github/workflows/standard-rc.yml` and `standard-android.yml` run all of this, plus real Safari, an iPhone simulator and an Android emulator. They never sign, deploy or publish.
+Desktop, run on the target system after the web build: `cd packaging/desktop && npm ci && npm run dist`. Android, with JDK 17 and SDK 36: `cd packaging/android && ./gradlew assembleDebug bundleRelease`. The workflows `.github/workflows/standard-rc.yml` and `standard-android.yml` and `standard-safari.yml` run all of this, plus real Safari, an iPhone simulator and an Android emulator. They never sign, deploy or publish.
 
 ## Signing, by the owner only
 - **Android.** Choose the permanent application ID and pass it with `-PmqsioApplicationId`. Sign the bundle with the owner's upload key. Take the Play app-signing SHA-256 and publish it at `/.well-known/assetlinks.json` on the web address. Until then Android shows a browser bar in the app.
