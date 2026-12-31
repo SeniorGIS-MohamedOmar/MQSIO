@@ -39,7 +39,9 @@ async function step(name, script, ...args) {
 try {
   await call("POST", session + "/timeouts", { script: 60000, pageLoad: 60000 });
   await call("POST", session + "/url", { url });
-  await step("Secure context and required APIs", `return { secure: isSecureContext, sw: "serviceWorker" in navigator, camera: !!navigator.mediaDevices, share: !!navigator.share, recorder: typeof MediaRecorder, mp4: self.MediaRecorder?.isTypeSupported("video/mp4"), canvasStream: !!HTMLCanvasElement.prototype.captureStream, ua: navigator.userAgent }`);
+  const title = await call("GET", session + "/title");
+  if (!title.includes("MQSIO")) throw new Error("The app did not load: " + title);
+  await step("Secure context and required APIs", `return { visible: document.visibilityState, focus: document.hasFocus(), secure: isSecureContext, sw: "serviceWorker" in navigator, camera: !!navigator.mediaDevices, share: !!navigator.share, recorder: typeof MediaRecorder, mp4: self.MediaRecorder?.isTypeSupported("video/mp4"), canvasStream: !!HTMLCanvasElement.prototype.captureStream, ua: navigator.userAgent }`);
   await step("Language confirmation, Arabic RTL", `(await wait(() => button("Confirm language") || button("تأكيد"), "confirm")).click(); await wait(() => !document.querySelector(".launch-screen"), "splash"); const s = [...document.querySelectorAll(".card select")][0]; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "ar"); s.dispatchEvent(new Event("change", { bubbles: true })); await wait(() => document.documentElement.dir === "rtl", "rtl"); if (document.documentElement.scrollWidth > innerWidth) throw new Error("horizontal overflow"); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "en"); s.dispatchEvent(new Event("change", { bubbles: true })); await wait(() => document.documentElement.dir === "ltr", "ltr"); return document.querySelector(".developer-signature").textContent`);
   await step("Service worker controls the page", `await wait(() => navigator.serviceWorker?.controller, "controller"); return true`);
   await step("Diagnostic: image encoders in this browser", `
