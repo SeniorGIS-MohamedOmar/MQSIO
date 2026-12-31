@@ -1,10 +1,17 @@
 name: STANDARD release candidate
+# Unsigned engineering builds only. Nothing here deploys, signs or publishes.
 on:
   workflow_dispatch:
   push:
     branches: ["claude/project-thread-c6pxz5"]
 permissions:
   contents: read
+concurrency:
+  group: standard-rc-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
 jobs:
   web:
     strategy:
@@ -12,21 +19,18 @@ jobs:
       matrix:
         os: [ubuntu-24.04, macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: "24.22.3"
+        with: { node-version: "24.22.3" }
       - run: npm ci --no-audit --no-fund
       - run: node scripts/check-dependencies.mjs
       - run: npm run build
       - run: node scripts/check-standard-release.mjs
+      - name: Build digest for cross-platform comparison
+        run: node -e 'const fs=require("fs"),c=require("crypto"),p=require("path");const w=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?w(p.join(d,e.name)):[p.join(d,e.name)]);const h=c.createHash("sha256");for(const f of w("dist").map(f=>f.split(p.sep).join("/")).sort())h.update(f+"\0"+c.createHash("sha256").update(fs.readFileSync(f)).digest("hex")+"\n");console.log("WEB_BUILD_DIGEST",h.digest("hex"))'
       - run: npm test
       - run: npx playwright install --with-deps chromium webkit
       - name: WebKit startup, GPS and recovery
@@ -41,3 +45,131 @@ jobs:
           git worktree add ../previous FETCH_HEAD
           (cd ../previous && npm ci --no-audit --no-fund && npm run build)
           node scripts/release/upgrade.cjs ../previous/dist dist
+  safari:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [macos, ios]
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: "24.22.3" }
+      - run: npm ci --no-audit --no-fund && npm run build
+      - name: Safari acceptance
+        run: |
+          npx vite preview --host localhost --port 4173 --strictPort &
+          sudo safaridriver --enable
+          if [ "${{ matrix.target }}" = ios ]; then
+            device=$(xcrun simctl list devices available | grep -E "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}")
+            xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b; xcrun simctl list devices booted
+          fi
+          safaridriver --port 4444 &
+          sleep 4
+          node scripts/release/safari.mjs ${{ matrix.target }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with: { name: "safari-${{ matrix.target }}", path: "safari-${{ matrix.target }}/", retention-days: 14 }
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: "24.22.3" }
+      - run: npm ci --no-audit --no-fund && npm run build
+      - working-directory: packaging/desktop
+        run: |
+          npm ci --no-audit --no-fund
+          npm run dist
+          mkdir release
+          cp out/*.exe release/ 2>/dev/null || cp out/*.dmg release/
+          # A higher review version exercises the real in-place upgrade.
+          npx electron-builder --publish never -c.extraMetadata.version=2.0.1 -c.directories.output=upgrade
+      - name: Windows install, launch, upgrade, uninstall
+        if: runner.os == 'Windows'
+        working-directory: packaging/desktop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = "$env:LOCALAPPDATA\Programs\mqsio-standard-desktop"
+          function Install($file) { $p = Start-Process $file -ArgumentList "/S" -Wait -PassThru; if ($p.ExitCode) { throw "Installer exit $($p.ExitCode)" } }
+          function Smoke($phase) { $exe = (Get-ChildItem $env:LOCALAPPDATA\Programs -Recurse -Filter MQSIO.exe | Select-Object -First 1).FullName; Write-Host "$exe $((Get-Item $exe).VersionInfo.ProductVersion)"; node smoke.cjs $exe $phase; if ($LASTEXITCODE) { throw "Smoke $phase failed" } }
+          Install (Get-Item release\*.exe).FullName; Smoke first
+          Install (Get-Item upgrade\*setup.exe).FullName; Smoke again
+          $un = (Get-ChildItem $env:LOCALAPPDATA\Programs -Recurse -Filter "Uninstall*.exe" | Select-Object -First 1).FullName
+          Start-Process $un -ArgumentList "/S" -Wait; Start-Sleep 8
+          if (Get-ChildItem $env:LOCALAPPDATA\Programs -Recurse -Filter MQSIO.exe) { throw "Executable remains after uninstall" }
+          Write-Host "PASS uninstall removed the application"
+          Install (Get-Item release\*.exe).FullName; Smoke again
+          Write-Host "PASS reinstall recovered the records"
+          (Get-AuthenticodeSignature (Get-Item release\*.exe)).Status
+      - name: macOS install, launch, upgrade, removal
+        if: runner.os == 'macOS'
+        working-directory: packaging/desktop
+        run: |
+          set -euo pipefail
+          place() { rm -rf /Applications/MQSIO.app; point=$(hdiutil attach -nobrowse "$1" | grep -oE '/Volumes/.*$' | tail -1); cp -R "$point/MQSIO.app" /Applications/; hdiutil detach "$point" >/dev/null; defaults read /Applications/MQSIO.app/Contents/Info CFBundleShortVersionString; lipo -archs /Applications/MQSIO.app/Contents/MacOS/MQSIO; }
+          exe=/Applications/MQSIO.app/Contents/MacOS/MQSIO
+          place release/*.dmg; node smoke.cjs $exe first
+          place upgrade/*.dmg; node smoke.cjs $exe again
+          rm -rf /Applications/MQSIO.app
+          place release/*.dmg; node smoke.cjs $exe again
+          echo "PASS removal and reinstall recovered the records"
+          codesign -dv /Applications/MQSIO.app 2>&1 | grep -E "Signature|Identifier"
+      - working-directory: packaging/desktop/release
+        run: (sha256sum * 2>/dev/null || shasum -a 256 *) | tee SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: "desktop-${{ runner.os }}-unsigned", path: packaging/desktop/release/, retention-days: 14, compression-level: 0 }
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: "24.22.3" }
+      - run: npm ci --no-audit --no-fund && npm run build
+      - name: Build review APK and unsigned Play bundle
+        working-directory: packaging/android
+        run: |
+          export JAVA_HOME=$JAVA_HOME_17_X64
+          gradle --no-daemon assembleDebug bundleRelease lintDebug
+          mkdir release upgrade
+          cp app/build/outputs/apk/debug/app-debug.apk release/MQSIO-STANDARD-2.0.0-android-REVIEW-debug-signed.apk
+          cp app/build/outputs/bundle/release/app-release.aab release/MQSIO-STANDARD-2.0.0-android-UNSIGNED.aab
+          cp app/build/reports/lint-results-debug.txt release/ 2>/dev/null || true
+          gradle --no-daemon assembleDebug -PmqsioVersionCode=2
+          cp app/build/outputs/apk/debug/app-debug.apk upgrade/
+          tools=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $tools/aapt2 dump badging release/*.apk | grep -E "^package|targetSdk|uses-permission|application-label:"
+          (cd release && sha256sum * | tee SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: android-review, path: packaging/android/release/, retention-days: 14 }
+      - name: Emulator install, launch, upgrade, uninstall and Chrome for Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          image="system-images;android-34;google_apis;x86_64"
+          sm=$ANDROID_HOME/cmdline-tools/latest/bin
+          yes | $sm/sdkmanager --install emulator platform-tools "$image" >/dev/null
+          echo no | $sm/avdmanager create avd -n review -k "$image" -d pixel_6
+          $ANDROID_HOME/emulator/emulator -avd review -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back emulated -camera-front none >/tmp/emulator.log 2>&1 &
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 420 $adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          export PATH=$PATH:$ANDROID_HOME/platform-tools
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort &
+          sleep 3
+          node scripts/release/android.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with: { name: android-emulator, path: android-results/, retention-days: 14, if-no-files-found: ignore }

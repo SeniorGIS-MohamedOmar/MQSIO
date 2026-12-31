@@ -1,0 +1,87 @@
+{
+  "name": "mqsio-standard-desktop",
+  "productName": "MQSIO",
+  "version": "2.0.0",
+  "description": "MQSIO STANDARD — GIS Field Tools",
+  "author": "Mohamed Omar Saleh",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "dist": "electron-builder --publish never",
+    "test:installed": "node smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "playwright": "1.66.1"
+  },
+  "build": {
+    "appId": "io.github.seniorgis-mohamedomar.mqsio.review",
+    "copyright": "SENIOR GIS : MOHAMED OMAR",
+    "directories": {
+      "output": "out",
+      "buildResources": "."
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../../dist",
+        "to": "web"
+      },
+      {
+        "from": "../../vercel.json",
+        "to": "headers.json"
+      }
+    ],
+    "icon": "../../public/mqsio-icon-512.png",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "MQSIO-STANDARD-${version}-windows-${arch}-UNSIGNED-setup.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "MQSIO-STANDARD-${version}-macos-${arch}-UNNOTARIZED.${ext}",
+      "extendInfo": {
+        "NSCameraUsageDescription": "MQSIO uses the camera to capture stamped field photos and silent video. They stay on this device.",
+        "NSLocationWhenInUseUsageDescription": "MQSIO attaches your current coordinates to field records. Location is optional.",
+        "NSLocationUsageDescription": "MQSIO attaches your current coordinates to field records. Location is optional."
+      }
+    }
+  },
+  "overrides": {
+    "tar": "8.2.3"
+  }
+}
