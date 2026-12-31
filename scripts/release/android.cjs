@@ -14,15 +14,17 @@ async function step(name, run) {
   fs.mkdirSync("android-results", { recursive: true });
   const version = () => /versionCode=(\d+)/.exec(adb("shell", "dumpsys", "package", id))?.[1];
   await step("APK install", () => { const f = fs.readdirSync(dir + "release").find((x) => x.endsWith(".apk")); adb("install", dir + "release/" + f); assert.equal(version(), "1"); });
-  await step("APK launch resolves and does not crash", async () => {
+  const launch = async () => {
     adb("logcat", "-c");
     const out = adb("shell", "am", "start", "-W", "-n", id + "/com.google.androidbrowserhelper.trusted.LauncherActivity");
     await new Promise((r) => setTimeout(r, 6000));
     const crash = adb("logcat", "-d", "-b", "crash");
     assert(!crash.includes(id), "Crashed: " + crash.slice(0, 6000));
     return out.replace(/\s+/g, " ") + " | top: " + (/ResumedActivity[^\n]*/.exec(adb("shell", "dumpsys", "activity", "activities"))?.[0] ?? "");
-  });
+  };
+  await step("APK launches without crashing", launch);
   await step("APK in-place upgrade", () => { adb("install", "-r", dir + "upgrade/app-debug.apk"); assert.equal(version(), "2"); });
+  await step("APK launches after the upgrade", launch);
   await step("APK uninstall", () => { adb("uninstall", id); assert(!adb("shell", "pm", "list", "packages").includes(id)); });
   const [device] = await _android.devices();
   adb("reverse", "tcp:4173", "tcp:4173");
