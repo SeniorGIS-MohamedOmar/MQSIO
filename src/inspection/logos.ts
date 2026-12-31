@@ -41,7 +41,7 @@ export async function loadLogo(
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
-      const context = canvas.getContext("2d");
+      const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context) return;
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const png = await new Promise<Blob | null>((resolve) =>

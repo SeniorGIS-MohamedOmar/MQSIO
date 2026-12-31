@@ -350,7 +350,7 @@ export default function App() {
       const canvas = document.createElement("canvas");
       canvas.width = v.videoWidth;
       canvas.height = v.videoHeight;
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) throw new Error("Canvas is unavailable");
       ctx.drawImage(v, 0, 0);
       drawStamp(

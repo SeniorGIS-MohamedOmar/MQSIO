@@ -153,3 +153,29 @@ test("the app runs under the hosted security policy", async ({ page }) => {
   // Only the deliberate request above may be refused.
   expect(violations.filter((v) => !v.includes("example.com"))).toEqual([]);
 });
+test("photo and reports survive a graphics canvas that cannot be read back", async ({
+  page,
+}) => {
+  // Seen in Safari 27.2 on a Mac without a usable GPU, even on a page with no app code:
+  // default canvases encode to null while willReadFrequently canvases work.
+  await page.addInitScript(() => {
+    const readable = new WeakSet<HTMLCanvasElement>();
+    const proto = HTMLCanvasElement.prototype as any;
+    const { getContext, toBlob } = proto;
+    proto.getContext = function (type: string, options?: any) {
+      if (options?.willReadFrequently) readable.add(this);
+      return getContext.call(this, type, options);
+    };
+    proto.toBlob = function (done: BlobCallback, ...rest: unknown[]) {
+      if (readable.has(this)) toBlob.call(this, done, ...rest);
+      else done(null);
+    };
+  });
+  await openCamera(page);
+  await page.getByLabel("Capture photo").click();
+  await expect(page.getByRole("status")).toContainText("Photo saved");
+  await page.getByRole("button", { name: /Records/ }).click();
+  const download = page.waitForEvent("download");
+  await page.locator(".inspection-export button.export").click();
+  expect((await download).suggestedFilename()).toMatch(/\.(xlsx|docx)$/);
+});
