@@ -35,6 +35,7 @@
 - The stamp is part of the photo. Photos already taken keep the language they were stamped in.
 - Names stay as typed, as do MQSIO, GIS FIELD TOOLS, GPS, UTM, WGS84 and file formats. CSV column names and fixed values stay in English so GIS imports keep working.
 - The date picker, permission requests and OK/Cancel buttons belong to the device and use its language.
+- The place-name provider answers in English when it has no Arabic name, so a small town can appear in English in Arabic mode.
 - After a language change, city and country need one Internet lookup in the new language.
 - Some small grey text is below the recommended contrast.
 - Desktop location is not verified on real computers.

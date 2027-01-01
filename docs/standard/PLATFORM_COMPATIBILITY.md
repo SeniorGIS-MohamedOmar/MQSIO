@@ -1,6 +1,6 @@
 # Platform compatibility
 
-Checked on 31 December 2026 in GitHub Actions on commit `0dd2f2c`. Every camera and position was simulated. No physical phone, tablet or computer was used.
+Checked on 1 January 2027 in GitHub Actions on commit `a577f08`. Every camera and position was simulated. No physical phone, tablet or computer was used.
 
 | Platform | What ran | Result | Not run |
 |---|---|---|---|
