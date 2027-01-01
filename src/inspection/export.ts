@@ -73,8 +73,8 @@ function writeDocument(
       worker.postMessage({ format, data }, [
         ...data.images.map((image) => image.bytes.buffer as ArrayBuffer),
         ...[
-          data.branding.gulf,
-          data.branding.neom,
+          data.branding.company,
+          data.branding.owner,
           data.branding.consultant,
         ].flatMap((logo) => (logo ? [logo.bytes.buffer as ArrayBuffer] : [])),
       ]);
@@ -99,12 +99,12 @@ export async function exportInspectionReport(
 ) {
   const { rows, warnings } = inspectionRows(records, scope);
   options.onProgress?.(
-    options.ar ? "جارٍ تحميل الشعارات…" : "Loading approved report logos…",
+    options.ar ? "جارٍ تحميل الشعارات…" : "Loading report logos…",
   );
-  const logos = options.logos ?? { gulf: "", neom: "", consultant: "" };
-  const [gulf, neom, consultant] = await Promise.all([
-    loadLogo(logos.gulf, options.signal),
-    loadLogo(logos.neom, options.signal),
+  const logos = options.logos ?? {};
+  const [company, owner, consultant] = await Promise.all([
+    loadLogo(logos.company, options.signal),
+    loadLogo(logos.owner, options.signal),
     loadLogo(logos.consultant, options.signal),
   ]);
   const images = await prepareInspectionImages(rows, {
@@ -126,7 +126,7 @@ export async function exportInspectionReport(
     {
       rows: rows.map(({ photo, ...metadata }) => metadata),
       images,
-      branding: { gulf, neom, consultant },
+      branding: { company, owner, consultant },
       task: options.task,
       ar: options.ar,
       settings,
@@ -153,8 +153,8 @@ export async function exportInspectionReport(
     count: rows.length,
     warnings,
     missingLogo: Boolean(
-      (logos.gulf && !gulf) ||
-      (logos.neom && !neom) ||
+      (logos.company && !company) ||
+      (logos.owner && !owner) ||
       (logos.consultant && !consultant),
     ),
   };

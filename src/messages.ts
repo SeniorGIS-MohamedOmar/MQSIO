@@ -7,9 +7,9 @@ const messages: Record<string, string> = {
   "No supported stamped-video format. Use stamped photos instead.":
     "لا توجد صيغة فيديو مختوم مدعومة. استخدم الصور المختومة.",
   "Video stamping requires Canvas. Use stamped photos instead.":
-    "يتطلب ختم الفيديو دعم Canvas. استخدم الصور المختومة.",
+    "هذا المتصفح لا يدعم ختم الفيديو. استخدم الصور المختومة.",
   "Canvas video capture is not available. Use stamped photos instead.":
-    "التقاط الفيديو عبر Canvas غير متاح. استخدم الصور المختومة.",
+    "تسجيل الفيديو المختوم غير متاح في هذا المتصفح. استخدم الصور المختومة.",
   "Video recording failed.": "فشل تسجيل الفيديو.",
   "Video finalization timed out. No unstamped video was saved. Use stamped photos instead.":
     "انتهت مهلة إنهاء الفيديو. لم يُحفظ فيديو غير مختوم. استخدم الصور المختومة.",
@@ -70,8 +70,8 @@ const messages: Record<string, string> = {
     "يلزم تحديد الموقع بدقة أكبر لمعرفة أسماء الأماكن.",
   "Offline: uncached place names are unavailable. Capture still works.":
     "دون اتصال. تتوفر الأسماء المحفوظة فقط ويمكنك مواصلة الالتقاط.",
-  "Place lookup is rate limited. Wait a minute before retrying; capture still works.":
-    "انتظر دقيقة قبل إعادة البحث. لا يزال الالتقاط متاحًا.",
+  "Place lookup is rate limited and retries by itself within a minute. Capture still works.":
+    "يُعاد البحث تلقائيًا خلال دقيقة. لا يزال الالتقاط متاحًا.",
   "The place-name provider is unavailable or rate limited. Capture still works.":
     "خدمة أسماء الأماكن غير متاحة حاليًا. يمكنك مواصلة الالتقاط.",
   "No place names were returned for this GPS fix.":
@@ -84,6 +84,18 @@ const messages: Record<string, string> = {
     "تعذر حفظ إعدادات المشروع. الإعدادات السابقة محفوظة.",
   "Camera requires HTTPS and a supported browser.":
     "تتطلب الكاميرا اتصال HTTPS ومتصفحًا مدعومًا.",
+  "Camera access was denied. Allow the camera for this site or app in the browser or device settings, then try again.":
+    "رُفض الوصول إلى الكاميرا. اسمح بالكاميرا لهذا الموقع أو التطبيق من إعدادات المتصفح أو الجهاز ثم أعد المحاولة.",
+  "No suitable camera was found on this device.":
+    "لم يُعثر على كاميرا مناسبة في هذا الجهاز.",
+  "The camera could not start. Close other apps that use it, then try again.":
+    "تعذر تشغيل الكاميرا. أغلق التطبيقات الأخرى التي تستخدمها ثم أعد المحاولة.",
+  "The camera stopped. Enable the camera again to continue.":
+    "توقفت الكاميرا. فعّل الكاميرا مجددًا للمتابعة.",
+  "The camera image is not live. No photo was saved. Wait for a moving image or reopen the camera.":
+    "صورة الكاميرا ليست مباشرة. لم تُحفظ أي صورة. انتظر عودة الصورة الحية أو أعد فتح الكاميرا.",
+  "Device storage is full. This capture was not saved. Existing records are unchanged. Export your records, free some space and try again.":
+    "مساحة التخزين ممتلئة. لم تُحفظ هذه اللقطة ولم تتغير السجلات السابقة. صدّر سجلاتك ووفّر مساحة ثم أعد المحاولة.",
   "Camera ready. Video records without audio.":
     "الكاميرا جاهزة. يُسجّل الفيديو دون صوت.",
   "Wait for the camera image to load.": "انتظر تحميل صورة الكاميرا.",
@@ -99,6 +111,33 @@ const messages: Record<string, string> = {
   "Permission denied": "رُفض الإذن",
   "Requested device not found": "الجهاز المطلوب غير متاح",
 };
+/** Browsers word camera errors differently; keep one actionable message for each cause. */
+export function cameraFailure(error: unknown): unknown {
+  switch ((error as { name?: string } | null)?.name) {
+    case "NotAllowedError":
+    case "SecurityError":
+      return new Error(
+        "Camera access was denied. Allow the camera for this site or app in the browser or device settings, then try again.",
+      );
+    case "NotFoundError":
+    case "OverconstrainedError":
+      return new Error("No suitable camera was found on this device.");
+    case "NotReadableError":
+    case "AbortError":
+      return new Error(
+        "The camera could not start. Close other apps that use it, then try again.",
+      );
+    default:
+      return error;
+  }
+}
+const general = "تعذر إتمام العملية. أعد المحاولة.";
+/** Whether a stored message can follow a language change. */
+export function translatable(message: string) {
+  return (
+    !/\p{Script=Arabic}/u.test(message) && localized(message, true) !== general
+  );
+}
 export function localized(message: string, ar: boolean): string {
   if (!ar) return message;
   if (Object.hasOwn(messages, message)) return messages[message];
@@ -114,5 +153,7 @@ export function localized(message: string, ar: boolean): string {
     )
   )
     return "معرّف الأصل مستخدم في لقطة أخرى. اختر معرّفًا جديدًا وأعد المحاولة.";
-  return message;
+  if (/\p{Script=Arabic}/u.test(message)) return message;
+  // Browser errors arrive in another language.
+  return general;
 }

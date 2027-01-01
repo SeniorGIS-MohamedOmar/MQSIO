@@ -7,9 +7,9 @@ const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAA
 const logo = () => ({ bytes: png.slice(), width: 1, height: 1 });
 it.each(Array.from({length:8}, (_,i)=>i))("generates both report formats with logo mask %i", async mask => {
   const branding: InspectionDocument["branding"] = {
-    ...(mask & 1 ? { gulf: logo() } : {}),
+    ...(mask & 1 ? { company: logo() } : {}),
     ...(mask & 2 ? { consultant: logo() } : {}),
-    ...(mask & 4 ? { neom: logo() } : {}),
+    ...(mask & 4 ? { owner: logo() } : {}),
   };
   const count = Object.keys(branding).length;
   const data: InspectionDocument = {

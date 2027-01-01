@@ -124,3 +124,88 @@ it("honors an opt-out saved by another tab before sending another request", asyn
   expect(await resolver.resolve(fix, new AbortController().signal)).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("keeps the names when a repeated GPS fix drifts within the accepted accuracy", async () => {
+  const resolver = new PlaceResolver();
+  resolver.setEnabled(true);
+  const first = await resolver.resolve(fix, new AbortController().signal);
+  const drifted = { ...fix, latitude: fix.latitude + 0.0027 }; // about 300 m
+  expect(matchingPlace(drifted, first).city).toBe("Riyadh");
+  expect(
+    (await resolver.resolve(drifted, new AbortController().signal))?.names.city,
+  ).toBe("Riyadh");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const moved = { ...fix, latitude: fix.latitude + 0.0054 }; // about 600 m
+  expect(matchingPlace(moved, first)).toEqual({});
+});
+it("uses the nearest cached names, not the latest ones", () => {
+  const near = { location: fix, names: { city: "Near" }, at: Date.now() };
+  const far = {
+    location: { ...fix, latitude: fix.latitude + 0.004 },
+    names: { city: "Far" },
+    at: Date.now(),
+  };
+  savePlacePreferences({
+    enabled: true,
+    entries: [near, far],
+    lastRequestAt: 0,
+  });
+  expect(new PlaceResolver().cached(fix)?.names.city).toBe("Near");
+});
+it("shares one request between fixes that arrive while it is running", async () => {
+  let answer!: (value: unknown) => void;
+  vi.mocked(fetch).mockReturnValue(
+    new Promise((resolve) => (answer = resolve as typeof answer)) as never,
+  );
+  const resolver = new PlaceResolver();
+  resolver.setEnabled(true);
+  const signal = new AbortController().signal;
+  const one = resolver.resolve(fix, signal);
+  const two = resolver.resolve(
+    { ...fix, longitude: fix.longitude + 0.0005 },
+    signal,
+  );
+  answer({ ok: true, json: async () => ({ city: "Riyadh" }) });
+  expect((await one)?.names.city).toBe("Riyadh");
+  expect((await two)?.names.city).toBe("Riyadh");
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+it("says how long to wait before the next automatic lookup", async () => {
+  const resolver = new PlaceResolver();
+  resolver.setEnabled(true);
+  expect(resolver.waitMs()).toBe(0);
+  await resolver.resolve(fix, new AbortController().signal);
+  expect(resolver.waitMs()).toBeGreaterThan(59000);
+  expect(resolver.waitMs()).toBeLessThanOrEqual(60000);
+});
+it("looks names up in the app language and never shows the other language", async () => {
+  const resolver = new PlaceResolver();
+  resolver.setEnabled(true);
+  const signal = new AbortController().signal;
+  const english = await resolver.resolve(fix, signal, "en");
+  expect(resolver.cached(fix, "ar")).toBeNull();
+  // Changing the language is not held back by the limit for the previous one.
+  const arabic = await resolver.resolve(fix, signal, "ar");
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.map(([url]) =>
+        new URL(String(url)).searchParams.get("localityLanguage"),
+      ),
+  ).toEqual(["en", "ar"]);
+  expect([english?.language, arabic?.language]).toEqual(["en", "ar"]);
+  await resolver.resolve(fix, signal, "en");
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+it("treats names saved by earlier versions as English", () => {
+  values.set(
+    "geocamera-place-names-v1",
+    JSON.stringify({
+      enabled: true,
+      entries: [{ location: fix, names: { city: "Riyadh" }, at: Date.now() }],
+    }),
+  );
+  const resolver = new PlaceResolver();
+  expect(resolver.cached(fix, "en")?.names.city).toBe("Riyadh");
+  expect(resolver.cached(fix, "ar")).toBeNull();
+});

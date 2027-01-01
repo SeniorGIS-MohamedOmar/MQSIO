@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import JSZip from "jszip";
 import { captureIdentifier, nextIdentifier } from "./identifiers";
 import { usePlaceNames } from "./usePlaceNames";
@@ -26,13 +26,16 @@ import {
   initialLanguage,
   savedLanguage,
   languageKey,
+  calendarDate,
+  clock,
   tasks,
   taskKey,
   taskLabel,
   readTask,
+  type Language,
   type Task,
 } from "./standard";
-import { localized } from "./messages";
+import { cameraFailure, localized, translatable } from "./messages";
 const defaults: Settings = { project: "", stage: "", asset: "" };
 function readSettings(): Settings {
   try {
@@ -73,13 +76,15 @@ function Media({ item, ar }: { item: RecordItem; ar: boolean }) {
     <video src={url} controls playsInline preload="metadata" />
   );
 }
-function coordinates(location: Location | null) {
-  if (!location) return "Location unavailable";
+function coordinates(location: Location | null, ar: boolean) {
+  if (!location) return localized("Location unavailable", ar);
   try {
     const u = utm(location.latitude, location.longitude);
-    return `UTM ${u.zone}${u.hemisphere} · ${u.easting.toFixed(1)} E · ${u.northing.toFixed(1)} N`;
+    return ar
+      ? `UTM ${u.zone}${u.hemisphere} · X ${u.easting.toFixed(1)} · Y ${u.northing.toFixed(1)}`
+      : `UTM ${u.zone}${u.hemisphere} · ${u.easting.toFixed(1)} E · ${u.northing.toFixed(1)} N`;
   } catch {
-    return "Outside UTM coverage · WGS84 retained";
+    return localized("Outside UTM coverage · WGS84 retained", ar);
   }
 }
 export default function App() {
@@ -92,8 +97,10 @@ export default function App() {
     document.documentElement.lang = language;
     document.documentElement.dir = ar ? "rtl" : "ltr";
   }, [language, ar]);
-  function confirmLanguage(value: string) {
+  function confirmLanguage(value: Language) {
     setLanguage(value);
+    // Keep a message that can be shown in the new language; drop the others.
+    setMessage((shown) => (translatable(shown) ? shown : ""));
     setConfirmed(true);
     try {
       localStorage.setItem(languageKey, value);
@@ -130,7 +137,10 @@ export default function App() {
     status: gpsStatus,
     retryGPS,
   } = useGeolocation(confirmed && !launchVisible);
-  const places = usePlaceNames(currentLocation(location, gpsAt, gpsError));
+  const places = usePlaceNames(
+    currentLocation(location, gpsAt, gpsError),
+    language,
+  );
   const liveStamp = useRef({
     location,
     gpsAt,
@@ -156,17 +166,27 @@ export default function App() {
   const [tab, setTab] = useState<"camera" | "library">("camera");
   const [mode, setMode] = useState<"photo" | "video">("photo");
   const [camera, setCamera] = useState(false);
+  // The frame takes the shape of the live picture, so it is full and shows all that is saved.
+  const [frameRatio, setFrameRatio] = useState(0);
+  const fitFrame = () => {
+    const v = video.current;
+    if (v?.videoWidth && v.videoHeight)
+      setFrameRatio(v.videoWidth / v.videoHeight);
+  };
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [day, setDay] = useState(localDay());
+  const [day, setDay] = useState(localDay);
+  const currentDay = useRef(day);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const recordingSession = useRef<StampedRecording | null>(null);
   const mounted = useRef(true);
   const busyRef = useRef(false);
-  const notify = (e: unknown) =>
+  const notify = (e: unknown) => {
+    console.warn(e); // Arabic shows a general message for unknown browser errors.
     setMessage(e instanceof Error ? e.message : String(e));
+  };
   const refreshVersion = useRef(0);
   async function refresh() {
     const version = ++refreshVersion.current;
@@ -284,10 +304,21 @@ export default function App() {
         return;
       }
       stream.current = s;
+      // An ended track leaves its last frame in the preview. Never offer it for capture.
+      s.getVideoTracks().forEach((track) =>
+        track.addEventListener("ended", () => {
+          if (!mounted.current || stream.current !== s) return;
+          stream.current = null;
+          setCamera(false);
+          setMessage(
+            "The camera stopped. Enable the camera again to continue.",
+          );
+        }),
+      );
       setCamera(true);
       setMessage("Camera ready. Video records without audio.");
     } catch (e) {
-      notify(e);
+      notify(cameraFailure(e));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -295,6 +326,14 @@ export default function App() {
   }
   async function persist(item: RecordItem, startingAsset: string) {
     await saveCaptureRecord(item);
+    // Ask the browser not to evict local evidence under storage pressure. Refusal is harmless.
+    void navigator.storage?.persist?.().catch(() => {});
+    // Past midnight, keep showing today's records unless another date was chosen.
+    if (item.day !== currentDay.current) {
+      const previous = currentDay.current;
+      currentDay.current = item.day;
+      setDay((shown) => (shown === previous ? item.day : shown));
+    }
     let nextSaved = true;
     // Never overwrite a starting ID manually edited while encoding/saving was in progress.
     if (
@@ -320,12 +359,19 @@ export default function App() {
     try {
       const v = video.current;
       if (!v?.videoWidth) throw new Error("Wait for the camera image to load.");
+      const track = stream.current?.getVideoTracks()[0];
+      if (track?.readyState !== "live" || track.muted || v.paused) {
+        if (v.paused) void v.play().catch(() => {});
+        throw new Error(
+          "The camera image is not live. No photo was saved. Wait for a moving image or reopen the camera.",
+        );
+      }
       const startingAsset = latestSettings.current.asset;
       const meta = base("photo", "image/jpeg");
       const canvas = document.createElement("canvas");
       canvas.width = v.videoWidth;
       canvas.height = v.videoHeight;
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) throw new Error("Canvas is unavailable");
       ctx.drawImage(v, 0, 0);
       drawStamp(
@@ -334,6 +380,7 @@ export default function App() {
         canvas.height,
         meta,
         new Date(meta.createdAt),
+        ar,
       );
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob(
@@ -371,6 +418,7 @@ export default function App() {
             setBusy(true);
           }
         },
+        ar,
       );
       recordingSession.current = session;
       busyRef.current = true;
@@ -473,11 +521,11 @@ export default function App() {
       <select
         disabled={busy || recording}
         value={language}
-        onChange={(e) =>
-          confirmed
-            ? confirmLanguage(e.target.value)
-            : setLanguage(e.target.value)
-        }
+        onChange={(e) => {
+          const value = e.target.value as Language;
+          if (confirmed) confirmLanguage(value);
+          else setLanguage(value);
+        }}
       >
         <option value="en">English</option>
         <option value="ar">العربية</option>
@@ -577,13 +625,56 @@ export default function App() {
             </nav>
             {tab === "camera" ? (
               <>
-                <div className="viewfinder">
+                {!places.decided && (
+                  <section
+                    className="place-ask"
+                    aria-label={
+                      ar
+                        ? "المدينة والدولة على الصور"
+                        : "City and country on photos"
+                    }
+                  >
+                    <p>
+                      <strong>
+                        {ar
+                          ? "إظهار المدينة والدولة على الصور تلقائيًا؟"
+                          : "Show city and country on photos automatically?"}
+                      </strong>{" "}
+                      {ar
+                        ? "لمعرفة الاسم تُرسل إحداثيات موقعك فقط إلى خدمة BigDataCloud. لا تُرسل الصور أبدًا."
+                        : "To find the names, only your coordinates are sent to BigDataCloud. Photos are never sent."}
+                    </p>
+                    <div>
+                      <button
+                        className="primary"
+                        onClick={() => places.setEnabled(true)}
+                      >
+                        {ar ? "إظهارها" : "Show them"}
+                      </button>
+                      <button onClick={() => places.setEnabled(false)}>
+                        {ar ? "ليس الآن" : "Not now"}
+                      </button>
+                    </div>
+                  </section>
+                )}
+                <div
+                  className={`viewfinder ${camera && frameRatio ? "live" : ""}`}
+                  style={
+                    camera && frameRatio
+                      ? ({ "--frame": frameRatio } as CSSProperties)
+                      : undefined
+                  }
+                >
                   <video
                     ref={video}
                     autoPlay
                     muted
                     playsInline
-                    onLoadedMetadata={() => video.current?.play().catch(notify)}
+                    onLoadedMetadata={() => {
+                      fitFrame();
+                      video.current?.play().catch(notify);
+                    }}
+                    onResize={fitFrame}
                   />
                   {!camera && (
                     <div className="camera-empty">
@@ -642,9 +733,11 @@ export default function App() {
                         (ar ? "المشروع غير محدد" : "PROJECT NOT SET")}
                     </strong>
                     <span>
-                      {settings.asset ||
-                        (ar ? "لا يوجد معرّف للأصل" : "No asset ID")}{" "}
-                      · {new Date().toLocaleDateString()}
+                      <bdi>
+                        {settings.asset ||
+                          (ar ? "لا يوجد معرّف للأصل" : "No asset ID")}
+                      </bdi>{" "}
+                      · <bdi>{calendarDate(new Date(), ar)}</bdi>
                     </span>
                   </div>
                   <i className="corner tl" />
@@ -774,14 +867,14 @@ export default function App() {
                               ? "صورة"
                               : "فيديو"
                             : r.kind}{" "}
-                          · {new Date(r.createdAt).toLocaleTimeString()}
+                          · {clock(new Date(r.createdAt), ar)}
                         </span>
                         <p>
                           {r.project || (ar ? "بلا مشروع" : "No project")} /{" "}
                           {r.stage || (ar ? "بلا مرحلة" : "No stage")}
                         </p>
                         <small>
-                          <bdi>{localized(coordinates(r.location), ar)}</bdi>
+                          <bdi>{coordinates(r.location, ar)}</bdi>
                         </small>
                         <div className="record-actions">
                           <button onClick={() => download(r.blob, filename(r))}>
@@ -947,12 +1040,12 @@ export default function App() {
                     </div>
                   </div>
                   <div className="utm" dir="ltr">
-                    {localized(coordinates(location), ar)}
+                    {coordinates(location, ar)}
                   </div>
                   <p className="accuracy">
                     {ar ? "الدقة ±" : "Accuracy ±"}
                     {location.accuracy.toFixed(0)} {ar ? "م ·" : "m ·"}{" "}
-                    {new Date(gpsAt).toLocaleTimeString()}
+                    {clock(new Date(gpsAt), ar)}
                   </p>
                 </>
               ) : (

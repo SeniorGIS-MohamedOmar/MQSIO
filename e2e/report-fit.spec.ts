@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import JSZip from "jszip";
 import { readFile } from "node:fs/promises";
-test("landscape and portrait photographs fill their original Excel/Word cells without cropping or overlap", async ({
+test("landscape and portrait photographs fill the whole Excel and Word photo cell without cropping", async ({
   page,
 }) => {
   test.setTimeout(90000);
@@ -71,25 +71,20 @@ test("landscape and portrait photographs fill their original Excel/Word cells wi
     .getImages()
     .filter((image) => image.range.tl.nativeRow >= 4);
   expect(photos).toHaveLength(2);
+  const column = sheet.getColumn(7).width! * 7;
   for (const [index, photo] of photos.entries()) {
-    const { tl, ext } = photo.range;
-    expect(tl.nativeCol).toBe(6);
-    expect(tl.nativeRow).toBe(4 + index);
-    const x = tl.nativeColOff / 9525,
-      y = tl.nativeRowOff / 9525;
-    expect(x).toBeGreaterThanOrEqual(3.9);
-    expect(y).toBeGreaterThanOrEqual(3.9);
-    expect(x + ext.width).toBeLessThanOrEqual(313.01);
-    expect(y + ext.height).toBeLessThanOrEqual(
-      (sheet.getRow(5 + index).height * 96) / 72 + 0.01,
-    );
-    expect(ext.width / ext.height).toBeCloseTo(
+    const { tl, br } = photo.range;
+    // From the cell's first corner to its last one: no empty space on any side.
+    expect([tl.nativeCol, tl.nativeRow]).toEqual([6, 4 + index]);
+    expect([tl.nativeColOff, tl.nativeRowOff]).toEqual([0, 0]);
+    expect([br.nativeCol, br.nativeRow]).toEqual([7, 5 + index]);
+    expect([br.nativeColOff, br.nativeRowOff]).toEqual([0, 0]);
+    const height = (sheet.getRow(5 + index).height * 96) / 72;
+    expect(column / height).toBeCloseTo(
       index === 0 ? 1280 / 720 : 720 / 1280,
-      2,
+      1,
     );
   }
-  expect(photos[0].range.ext.width).toBe(305);
-  expect(photos[1].range.ext.height).toBe(360);
   expect(sheet.getRow(6).height).toBeGreaterThan(sheet.getRow(5).height);
   await page.getByLabel("Report format").selectOption("docx");
   const wordDownload = page.waitForEvent("download");
@@ -109,15 +104,30 @@ test("landscape and portrait photographs fill their original Excel/Word cells wi
     const size = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(picture)!;
     const width = Number(size[1]) / 9525,
       height = Number(size[2]) / 9525;
-    expect(width).toBeLessThanOrEqual(342.01);
+    expect(width).toBe(258);
     expect(height).toBeLessThanOrEqual(460.01);
     expect(width / height).toBeCloseTo(
       index === 0 ? 1280 / 720 : 720 / 1280,
       2,
     );
-    if (index === 0) expect(width).toBeGreaterThan(300);
-    else expect(height).toBeGreaterThan(400);
+    if (index === 1) expect(height).toBeGreaterThan(400);
   }
+  // The photo cell is exactly as wide as its photo and has no inner margins.
+  const cells = (xml.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || []).filter((s) =>
+    s.includes("Stamped photograph"),
+  );
+  for (const cell of cells) {
+    expect(Number(/<w:tcW[^>]*w:w="(\d+)"/.exec(cell)![1]) / 15).toBeCloseTo(
+      258,
+      -1,
+    );
+    expect(cell.match(/<w:tcMar>[\s\S]*<\/w:tcMar>/)![0]).not.toMatch(
+      /w:w="[1-9]/,
+    );
+  }
+  const tableMargins = xml.match(/<w:tblCellMar>[\s\S]*?<\/w:tblCellMar>/g)!;
+  expect(tableMargins.at(-1)).toMatch(/<w:top [^>]*w:w="0"/);
+  expect(tableMargins.at(-1)).toMatch(/<w:bottom [^>]*w:w="0"/);
   expect(xml).toContain("w:cantSplit");
   expect(xml).toContain("w:tblHeader");
 });

@@ -34,8 +34,9 @@ export function reportTitle(task?: Task, ar = false) {
   const label = taskLabel(task, ar);
   return ar ? "تقرير " + label : label + " Report";
 }
+export type Language = "ar" | "en";
 export const languageKey = "mqsio-language";
-export function savedLanguage() {
+export function savedLanguage(): Language | null {
   try {
     const value = localStorage.getItem(languageKey);
     if (value === "ar" || value === "en") return value;
@@ -44,8 +45,23 @@ export function savedLanguage() {
   }
   return null;
 }
-export function initialLanguage() {
+export function initialLanguage(): Language {
   return (
     savedLanguage() ?? (/^ar(-|$)/i.test(navigator.language) ? "ar" : "en")
   );
+}
+
+/** Dates and times follow the app language. The device language could be a different one. */
+export function calendarDate(date: Date, ar: boolean) {
+  return date.toLocaleDateString(
+    ar ? "ar-EG-u-ca-gregory-nu-latn" : "en-GB-u-ca-gregory-nu-latn",
+    { day: "numeric", month: ar ? "long" : "short", year: "numeric" },
+  );
+}
+export function clock(date: Date, ar: boolean) {
+  return date.toLocaleTimeString(ar ? "ar-EG-u-nu-latn" : "en-US-u-nu-latn", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }

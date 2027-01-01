@@ -24,6 +24,7 @@ export function startStampedRecording(
   camera: MediaStream,
   metadata: () => StampMetadata,
   onStopping: () => void,
+  ar = false,
 ): StampedRecording {
   const unsupported = stampedVideoCapability();
   if (unsupported) throw new Error(unsupported);
@@ -54,7 +55,7 @@ export function startStampedRecording(
     );
   const draw = () => {
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    drawStamp(ctx, canvas.width, canvas.height, metadata(), new Date());
+    drawStamp(ctx, canvas.width, canvas.height, metadata(), new Date(), ar);
   };
   let output: MediaStream | undefined;
   let recorder: MediaRecorder;
@@ -246,6 +247,16 @@ export async function recordedVideoMime(blob: Blob): Promise<string> {
     "The browser produced an unrecognized video container. Use stamped photos instead.",
   );
 }
+function isBlank(frame: HTMLCanvasElement): boolean {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 16;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return false;
+  context.drawImage(frame, 0, 0, 16, 16);
+  return context
+    .getImageData(0, 0, 16, 16)
+    .data.every((value, index) => index % 4 === 3 || value < 8);
+}
 /** Check that the encoded container has a decodable video track before saving it as stamped. */
 export async function validateStampedVideo(blob: Blob): Promise<string> {
   const mime = await recordedVideoMime(blob);
@@ -284,12 +295,20 @@ export async function validateStampedVideo(blob: Blob): Promise<string> {
     frame.width = probe.videoWidth;
     frame.height = probe.videoHeight;
     try {
-      const context = frame.getContext("2d");
+      const context = frame.getContext("2d", { willReadFrequently: true });
       if (!context)
         throw new Error(
           "Video stamp validation is unavailable. Use stamped photos instead.",
         );
       context.drawImage(probe, 0, 0);
+      // Chrome on Android can report a loaded clip before it can paint one, and a
+      // short clip can end meanwhile. Replay it and wait for a picture to judge.
+      const deadline = Date.now() + 3000;
+      while (isBlank(frame) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        if (probe.ended) void probe.play().catch(() => {});
+        context.drawImage(probe, 0, 0);
+      }
       for (const x of [0.02, 0.5, 0.98]) {
         const [r, g, b] = context.getImageData(
           Math.floor(frame.width * x),

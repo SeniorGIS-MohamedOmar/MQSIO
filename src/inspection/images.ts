@@ -47,7 +47,7 @@ export async function prepareInspectionImage(
     canvas.width = size.width;
     canvas.height = size.height;
     try {
-      const context = canvas.getContext("2d");
+      const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context)
         throw new InspectionReportError(
           "This browser cannot prepare report photographs.",

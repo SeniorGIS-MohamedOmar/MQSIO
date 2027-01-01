@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { currentLocation, stampLines } from "./stamp";
+import { calendarDate, clock } from "../standard";
 import { recordsCSV, type RecordItem } from "../domain";
 const location = { latitude: 24.7136, longitude: 46.6753, accuracy: 4 };
 it("includes brand, clock, project, stage, asset, WGS84, UTM and all resolved names", () => {
@@ -18,8 +19,8 @@ it("includes brand, clock, project, stage, asset, WGS84, UTM and all resolved na
   ).join("\n");
   for (const value of [
     "MQSIO",
-    now.toLocaleDateString(),
-    now.toLocaleTimeString(),
+    calendarDate(now, false),
+    clock(now, false),
     "Fence",
     "07",
     "A-001",

@@ -15,7 +15,7 @@ for path in sorted(dist.rglob("*")):
     if path.is_symlink():
         raise ValueError(path)
     if path.is_file():
-        if path.suffix not in (".css", ".js", ".html", ".webmanifest", ".png"):
+        if path.suffix not in (".css", ".js", ".html", ".webmanifest", ".png", ".txt"):
             raise ValueError(path)
         files[path.relative_to(dist).as_posix()] = path.read_bytes()
 

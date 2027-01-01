@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RecordItem } from "../domain";
 import { readInspectionSettings, type InspectionFormat } from "./data";
-import { defaults, type LogoChoices } from "./logos";
+import type { LogoChoices } from "./logos";
 import { reportTitle, taskLabel, type Task } from "../standard";
 interface Props {
   task: Task;
@@ -22,11 +22,12 @@ export default function InspectionExport({
   onDownload,
 }: Props) {
   const [selected, setSelected] = useState({
-    gulf: false,
-    neom: false,
+    company: false,
+    owner: false,
     consultant: false,
   });
-  const [logos, setLogos] = useState<LogoChoices>(defaults);
+  const [logos, setLogos] = useState<LogoChoices>({});
+  const files = useRef<Record<string, HTMLInputElement | null>>({});
   const valid = !!taskLabel(task, ar);
   const action = ar
     ? "تصدير التقرير"
@@ -40,6 +41,11 @@ export default function InspectionExport({
   const [error, setError] = useState("");
   const control = useRef<AbortController | null>(null);
   useEffect(() => () => control.current?.abort(), []);
+  useEffect(() => {
+    // Results shown earlier are in the previous language.
+    setProgress("");
+    setError("");
+  }, [ar]);
   const count = records.filter(
     (r) => r.kind === "photo" && (scope === "all" || r.day === day),
   ).length;
@@ -50,6 +56,7 @@ export default function InspectionExport({
     setRunning(true);
     onBusyChange(true);
     setError("");
+    let toolLoaded = false;
     setProgress(
       ar
         ? "جارٍ إعداد التقرير…"
@@ -58,7 +65,18 @@ export default function InspectionExport({
           : "Preparing report…",
     );
     try {
-      const { exportInspectionReport } = await import("./export");
+      // After an update the open page can refer to report files that no longer exist.
+      const { exportInspectionReport } = await import("./export").catch(
+        (cause) => {
+          throw new Error(
+            ar
+              ? "تعذر تحميل أداة التقارير. اتصل بالإنترنت وأعد فتح MQSIO ثم حاول مجددًا. لم تتغير السجلات."
+              : "The report tool could not load. Connect to the Internet, reopen MQSIO and try again. Your records are unchanged.",
+            { cause },
+          );
+        },
+      );
+      toolLoaded = true;
       const result = await exportInspectionReport(
         records,
         scope === "all" ? { kind: "all" } : { kind: "day", day },
@@ -66,9 +84,9 @@ export default function InspectionExport({
         readInspectionSettings(),
         {
           logos: {
-            gulf: selected.gulf ? logos.gulf : "",
-            consultant: selected.consultant ? logos.consultant : "",
-            neom: selected.neom ? logos.neom : "",
+            company: selected.company ? logos.company : undefined,
+            consultant: selected.consultant ? logos.consultant : undefined,
+            owner: selected.owner ? logos.owner : undefined,
           },
           task,
           ar,
@@ -93,7 +111,7 @@ export default function InspectionExport({
       else {
         setProgress("");
         setError(
-          ar
+          ar && toolLoaded
             ? "تعذر تصدير التقرير. تحقق من الصور وحاول تصدير يوم واحد. لم تتغير السجلات."
             : error instanceof Error
               ? error.message
@@ -151,11 +169,11 @@ export default function InspectionExport({
         <summary>
           {ar ? "شعارات التقرير (اختيارية)" : "Report logos (optional)"}
         </summary>
-        {(["gulf", "consultant", "neom"] as const).map((key) => {
+        {(["company", "consultant", "owner"] as const).map((key) => {
           const label = {
-            gulf: ar ? "الشركة" : "Company",
+            company: ar ? "الشركة" : "Company",
             consultant: ar ? "الاستشاري" : "Consultant",
-            neom: ar ? "المالك" : "Owner",
+            owner: ar ? "المالك" : "Owner",
           }[key];
           return (
             <div key={key}>
@@ -164,14 +182,29 @@ export default function InspectionExport({
                   type="checkbox"
                   disabled={busy}
                   checked={selected[key]}
-                  onChange={(e) =>
-                    setSelected({ ...selected, [key]: e.target.checked })
-                  }
+                  onChange={(e) => {
+                    // An empty slot opens its file picker instead of exporting without a logo.
+                    if (e.target.checked && !logos[key])
+                      files.current[key]?.click();
+                    else setSelected({ ...selected, [key]: e.target.checked });
+                  }}
                 />
                 {label}
               </label>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => files.current[key]?.click()}
+              >
+                {ar ? "اختيار ملف" : "Choose file"}
+              </button>
+              {/* Hidden: browsers label this control in the device language. */}
               <input
                 type="file"
+                hidden
+                ref={(input) => {
+                  files.current[key] = input;
+                }}
                 aria-label={label + (ar ? " — رفع شعار" : " logo file")}
                 disabled={busy}
                 accept="image/png,image/jpeg"
@@ -184,9 +217,7 @@ export default function InspectionExport({
                   e.target.value = "";
                 }}
               />
-              {typeof logos[key] !== "string" && (
-                <small>{logos[key].name}</small>
-              )}
+              {logos[key] && <small>{logos[key].name}</small>}
             </div>
           );
         })}
@@ -194,7 +225,7 @@ export default function InspectionExport({
           {ar
             ? "اختر ملفًا محليًا لكل شعار. تُحفظ الاختيارات حتى مغادرة السجلات."
             : "Choose local files. Selections last until you leave Records."}{" "}
-          PNG / JPEG · 10 MB
+          {ar ? "حتى 10 ميجابايت، PNG أو JPEG." : "PNG / JPEG · 10 MB"}
         </small>
       </details>
       <button

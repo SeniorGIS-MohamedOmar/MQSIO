@@ -1,0 +1,19 @@
+plugins { id "com.android.application" }
+def host = providers.gradleProperty("mqsioHost").get()
+android {
+    namespace "io.github.seniorgis.mqsio"
+    compileSdk 36
+    defaultConfig {
+        applicationId providers.gradleProperty("mqsioApplicationId").get()
+        minSdk 24
+        targetSdk 36
+        versionCode providers.gradleProperty("mqsioVersionCode").get().toInteger()
+        versionName "2.0.0"
+        resValue "string", "launch_url", "https://${host}/"
+        resValue "string", "asset_statements",
+            "[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://${host}\" } }]".replace("\"", "\\\"")
+        manifestPlaceholders = [host: host]
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0" }
