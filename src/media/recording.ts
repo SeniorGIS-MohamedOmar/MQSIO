@@ -24,6 +24,7 @@ export function startStampedRecording(
   camera: MediaStream,
   metadata: () => StampMetadata,
   onStopping: () => void,
+  ar = false,
 ): StampedRecording {
   const unsupported = stampedVideoCapability();
   if (unsupported) throw new Error(unsupported);
@@ -54,7 +55,7 @@ export function startStampedRecording(
     );
   const draw = () => {
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    drawStamp(ctx, canvas.width, canvas.height, metadata(), new Date());
+    drawStamp(ctx, canvas.width, canvas.height, metadata(), new Date(), ar);
   };
   let output: MediaStream | undefined;
   let recorder: MediaRecorder;

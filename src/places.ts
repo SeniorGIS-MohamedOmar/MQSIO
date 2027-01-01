@@ -1,4 +1,5 @@
 import type { Location } from "./domain";
+import type { Language } from "./standard";
 export interface PlaceNames {
   country?: string;
   city?: string;
@@ -8,6 +9,8 @@ export interface ResolvedPlace {
   location: Location;
   names: PlaceNames;
   at: number;
+  /** Absent in entries saved by earlier versions, which asked for English only. */
+  language?: Language;
 }
 export const PLACE_SETTINGS_KEY = "geocamera-place-names-v1";
 export const PLACE_TTL = 30 * 24 * 60 * 60 * 1000;
@@ -61,6 +64,7 @@ interface PlacePreferences {
   enabled: boolean;
   entries: ResolvedPlace[];
   lastRequestAt: number;
+  lastLanguage?: Language;
 }
 export function readPlacePreferences(): PlacePreferences {
   try {
@@ -83,6 +87,7 @@ export function readPlacePreferences(): PlacePreferences {
           .slice(-50)
           .map((e: ResolvedPlace) => ({
             ...e,
+            language: e.language === "ar" ? "ar" : "en",
             names: {
               country: safeName(e.names.country),
               city: safeName(e.names.city),
@@ -96,6 +101,7 @@ export function readPlacePreferences(): PlacePreferences {
       lastRequestAt: Number.isFinite(data?.lastRequestAt)
         ? data.lastRequestAt
         : 0,
+      lastLanguage: data?.lastLanguage === "ar" ? "ar" : "en",
     };
   } catch {
     return { enabled: false, entries: [], lastRequestAt: 0 };
@@ -120,17 +126,19 @@ export class PlaceResolver {
   preferences = readPlacePreferences();
   private running: {
     location: Location;
+    language: Language;
     result: Promise<ResolvedPlace | null>;
   } | null = null;
   setEnabled(enabled: boolean) {
     this.preferences.enabled = enabled;
     savePlacePreferences(this.preferences);
   }
-  cached(location: Location) {
+  cached(location: Location, language: Language = "en") {
     return (
       this.preferences.entries
         .filter(
           (place) =>
+            (place.language ?? "en") === language &&
             Date.now() >= place.at &&
             Date.now() - place.at <= PLACE_TTL &&
             distanceMetres(location, place.location) <= MATCH_METRES,
@@ -142,12 +150,13 @@ export class PlaceResolver {
         )[0] ?? null
     );
   }
-  /** Time left before the one-minute limit allows another request. */
-  waitMs() {
+  /** Time left before the one-minute limit for this language allows another request. */
+  waitMs(language: Language = "en") {
     // Re-read the per-browser throttle to coordinate normal use across tabs/reloads.
     const last = Math.max(
-      this.preferences.lastRequestAt,
-      readPlacePreferences().lastRequestAt,
+      ...[this.preferences, readPlacePreferences()].map((saved) =>
+        (saved.lastLanguage ?? "en") === language ? saved.lastRequestAt : 0,
+      ),
     );
     return Math.min(
       PLACE_INTERVAL,
@@ -157,14 +166,15 @@ export class PlaceResolver {
   async resolve(
     location: Location,
     signal: AbortSignal,
+    language: Language = "en",
   ): Promise<ResolvedPlace | null> {
     if (signal.aborted)
       throw new DOMException("Place lookup cancelled.", "AbortError");
     if (!this.preferences.enabled || consentRevoked()) return null;
-    const cached = this.cached(location);
+    const cached = this.cached(location, language);
     if (cached) return cached;
     if (
-      this.running &&
+      this.running?.language === language &&
       distanceMetres(location, this.running.location) <= MATCH_METRES
     )
       return this.running.result;
@@ -182,13 +192,18 @@ export class PlaceResolver {
       throw new Error(
         "Offline: uncached place names are unavailable. Capture still works.",
       );
-    if (this.waitMs() > 0)
+    if (this.waitMs(language) > 0)
       throw new Error(
         "Place lookup is rate limited and retries by itself within a minute. Capture still works.",
       );
     this.preferences.lastRequestAt = Date.now();
+    this.preferences.lastLanguage = language;
     savePlacePreferences(this.preferences);
-    const running = { location, result: this.request(location, signal) };
+    const running = {
+      location,
+      language,
+      result: this.request(location, signal, language),
+    };
     this.running = running;
     try {
       return await running.result;
@@ -199,6 +214,7 @@ export class PlaceResolver {
   private async request(
     location: Location,
     signal: AbortSignal,
+    language: Language,
   ): Promise<ResolvedPlace | null> {
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -209,7 +225,7 @@ export class PlaceResolver {
       const query = new URLSearchParams({
         latitude: String(location.latitude),
         longitude: String(location.longitude),
-        localityLanguage: "en",
+        localityLanguage: language,
       });
       const response = await fetch(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?${query}`,
@@ -228,7 +244,12 @@ export class PlaceResolver {
         throw new Error("No place names were returned for this GPS fix.");
       if (!this.preferences.enabled || signal.aborted || consentRevoked())
         return null;
-      const result = { location: { ...location }, names, at: Date.now() };
+      const result = {
+        location: { ...location },
+        names,
+        at: Date.now(),
+        language,
+      };
       this.preferences.entries = [
         ...this.preferences.entries.slice(-49),
         result,

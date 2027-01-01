@@ -43,6 +43,7 @@ Found while using the live version on a phone, 1 January 2027. Each has a test i
 | A small GPS change cancelled a running lookup | The names could be missing for a minute or more |
 | The camera frame had a fixed shape | Empty space beside the live picture |
 | The report photo column had a fixed width | Empty space beside portrait photos |
+| Stamps, times, file buttons and some report labels ignored the app language | English text in Arabic mode. Covered by `e2e/language.spec.ts` and `src/language.test.ts` |
 
 The two third-party report logos that shipped with the app were removed at the project's request. The logo tests now upload their own files, and the artifact check fails if any other image is bundled.
 

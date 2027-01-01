@@ -38,11 +38,11 @@ export interface InspectionDocument {
   ar?: boolean;
 }
 // Every logo is provided by the user; never invent one.
-function reportLogos(branding: InspectionDocument["branding"]) {
+function reportLogos({ branding, ar }: InspectionDocument) {
   return [
-    { logo: branding.owner, label: "Owner" },
-    { logo: branding.consultant, label: "Consultant" },
-    { logo: branding.company, label: "Company" },
+    { logo: branding.owner, label: ar ? "شعار المالك" : "Owner" },
+    { logo: branding.consultant, label: ar ? "شعار الاستشاري" : "Consultant" },
+    { logo: branding.company, label: ar ? "شعار الشركة" : "Company" },
   ].flatMap(({ logo, label }) =>
     logo &&
     logo.bytes.byteLength > 0 &&
@@ -128,7 +128,7 @@ export async function generateInspectionXlsx(
   sheet.columns = [8, 15, 15, 14, 12, 15 + 44 - photoChars, photoChars, 13].map(
     (width) => ({ width }),
   );
-  const logos = reportLogos(data.branding);
+  const logos = reportLogos(data);
   const legacyHeader =
     logos.length === 2 &&
     data.task?.name !== "Other" &&
@@ -312,7 +312,9 @@ export async function generateInspectionDocx(
       altText: { title: description, description, name: description },
     });
   const photograph = (index: number, photoNumber: number) => {
-    const description = `Stamped photograph ${photoNumber}`;
+    const description = data.ar
+      ? `صورة مختومة ${photoNumber}`
+      : `Stamped photograph ${photoNumber}`;
     return new D.ImageRun({
       type: "jpg",
       data: data.images[index].bytes,
@@ -329,7 +331,7 @@ export async function generateInspectionDocx(
     insideHorizontal: noBorder,
     insideVertical: noBorder,
   };
-  const logos = reportLogos(data.branding);
+  const logos = reportLogos(data);
   const legacyHeader =
     logos.length === 2 &&
     data.task?.name !== "Other" &&

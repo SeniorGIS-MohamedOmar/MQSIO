@@ -178,3 +178,34 @@ it("says how long to wait before the next automatic lookup", async () => {
   expect(resolver.waitMs()).toBeGreaterThan(59000);
   expect(resolver.waitMs()).toBeLessThanOrEqual(60000);
 });
+it("looks names up in the app language and never shows the other language", async () => {
+  const resolver = new PlaceResolver();
+  resolver.setEnabled(true);
+  const signal = new AbortController().signal;
+  const english = await resolver.resolve(fix, signal, "en");
+  expect(resolver.cached(fix, "ar")).toBeNull();
+  // Changing the language is not held back by the limit for the previous one.
+  const arabic = await resolver.resolve(fix, signal, "ar");
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.map(([url]) =>
+        new URL(String(url)).searchParams.get("localityLanguage"),
+      ),
+  ).toEqual(["en", "ar"]);
+  expect([english?.language, arabic?.language]).toEqual(["en", "ar"]);
+  await resolver.resolve(fix, signal, "en");
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+it("treats names saved by earlier versions as English", () => {
+  values.set(
+    "geocamera-place-names-v1",
+    JSON.stringify({
+      enabled: true,
+      entries: [{ location: fix, names: { city: "Riyadh" }, at: Date.now() }],
+    }),
+  );
+  const resolver = new PlaceResolver();
+  expect(resolver.cached(fix, "en")?.names.city).toBe("Riyadh");
+  expect(resolver.cached(fix, "ar")).toBeNull();
+});

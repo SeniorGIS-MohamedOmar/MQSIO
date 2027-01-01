@@ -7,6 +7,7 @@
 - Clear Arabic and English messages for camera problems, full storage and reports after an update.
 - Good videos are no longer refused in Chrome on Android. Videos without the stamp are still refused.
 - City and country: one question at the start, then the names stay on every photo, also after repeated Retry GPS. Held-back lookups run again by themselves.
+- One language everywhere. Arabic mode shows Arabic only and English mode English only: screens, messages, dates and times, photo and video stamps, city and country names, and reports.
 - The live camera picture fills its frame. The frame shows exactly what is saved.
 - Report photos fill the whole photo cell in Word and Excel. Nothing is cropped or stretched.
 - Photos and reports work on devices whose graphics surface cannot be read back. Video there still fails with a message.
@@ -31,6 +32,9 @@
 **Known limits**
 - Records in a report that spans several UTM zones do not show the zone on each row. The CSV does.
 - Report times follow the device's current time zone. If it changed after capture, use the UTC time in the CSV.
-- Stamps on photos are in English in both languages.
+- The stamp is part of the photo. Photos already taken keep the language they were stamped in.
+- Names stay as typed, as do MQSIO, GIS FIELD TOOLS, GPS, UTM, WGS84 and file formats. CSV column names and fixed values stay in English so GIS imports keep working.
+- The date picker, permission requests and OK/Cancel buttons belong to the device and use its language.
+- After a language change, city and country need one Internet lookup in the new language.
 - Some small grey text is below the recommended contrast.
 - Desktop location is not verified on real computers.

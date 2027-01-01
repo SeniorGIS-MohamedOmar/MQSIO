@@ -41,6 +41,11 @@ export default function InspectionExport({
   const [error, setError] = useState("");
   const control = useRef<AbortController | null>(null);
   useEffect(() => () => control.current?.abort(), []);
+  useEffect(() => {
+    // Results shown earlier are in the previous language.
+    setProgress("");
+    setError("");
+  }, [ar]);
   const count = records.filter(
     (r) => r.kind === "photo" && (scope === "all" || r.day === day),
   ).length;
@@ -186,8 +191,17 @@ export default function InspectionExport({
                 />
                 {label}
               </label>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => files.current[key]?.click()}
+              >
+                {ar ? "اختيار ملف" : "Choose file"}
+              </button>
+              {/* Hidden: browsers label this control in the device language. */}
               <input
                 type="file"
+                hidden
                 ref={(input) => {
                   files.current[key] = input;
                 }}
@@ -211,7 +225,7 @@ export default function InspectionExport({
           {ar
             ? "اختر ملفًا محليًا لكل شعار. تُحفظ الاختيارات حتى مغادرة السجلات."
             : "Choose local files. Selections last until you leave Records."}{" "}
-          PNG / JPEG · 10 MB
+          {ar ? "حتى 10 ميجابايت، PNG أو JPEG." : "PNG / JPEG · 10 MB"}
         </small>
       </details>
       <button

@@ -26,13 +26,16 @@ import {
   initialLanguage,
   savedLanguage,
   languageKey,
+  calendarDate,
+  clock,
   tasks,
   taskKey,
   taskLabel,
   readTask,
+  type Language,
   type Task,
 } from "./standard";
-import { cameraFailure, localized } from "./messages";
+import { cameraFailure, localized, translatable } from "./messages";
 const defaults: Settings = { project: "", stage: "", asset: "" };
 function readSettings(): Settings {
   try {
@@ -73,13 +76,15 @@ function Media({ item, ar }: { item: RecordItem; ar: boolean }) {
     <video src={url} controls playsInline preload="metadata" />
   );
 }
-function coordinates(location: Location | null) {
-  if (!location) return "Location unavailable";
+function coordinates(location: Location | null, ar: boolean) {
+  if (!location) return localized("Location unavailable", ar);
   try {
     const u = utm(location.latitude, location.longitude);
-    return `UTM ${u.zone}${u.hemisphere} · ${u.easting.toFixed(1)} E · ${u.northing.toFixed(1)} N`;
+    return ar
+      ? `UTM ${u.zone}${u.hemisphere} · X ${u.easting.toFixed(1)} · Y ${u.northing.toFixed(1)}`
+      : `UTM ${u.zone}${u.hemisphere} · ${u.easting.toFixed(1)} E · ${u.northing.toFixed(1)} N`;
   } catch {
-    return "Outside UTM coverage · WGS84 retained";
+    return localized("Outside UTM coverage · WGS84 retained", ar);
   }
 }
 export default function App() {
@@ -92,8 +97,10 @@ export default function App() {
     document.documentElement.lang = language;
     document.documentElement.dir = ar ? "rtl" : "ltr";
   }, [language, ar]);
-  function confirmLanguage(value: string) {
+  function confirmLanguage(value: Language) {
     setLanguage(value);
+    // Keep a message that can be shown in the new language; drop the others.
+    setMessage((shown) => (translatable(shown) ? shown : ""));
     setConfirmed(true);
     try {
       localStorage.setItem(languageKey, value);
@@ -130,7 +137,10 @@ export default function App() {
     status: gpsStatus,
     retryGPS,
   } = useGeolocation(confirmed && !launchVisible);
-  const places = usePlaceNames(currentLocation(location, gpsAt, gpsError));
+  const places = usePlaceNames(
+    currentLocation(location, gpsAt, gpsError),
+    language,
+  );
   const liveStamp = useRef({
     location,
     gpsAt,
@@ -173,8 +183,10 @@ export default function App() {
   const recordingSession = useRef<StampedRecording | null>(null);
   const mounted = useRef(true);
   const busyRef = useRef(false);
-  const notify = (e: unknown) =>
+  const notify = (e: unknown) => {
+    console.warn(e); // Arabic shows a general message for unknown browser errors.
     setMessage(e instanceof Error ? e.message : String(e));
+  };
   const refreshVersion = useRef(0);
   async function refresh() {
     const version = ++refreshVersion.current;
@@ -368,6 +380,7 @@ export default function App() {
         canvas.height,
         meta,
         new Date(meta.createdAt),
+        ar,
       );
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob(
@@ -405,6 +418,7 @@ export default function App() {
             setBusy(true);
           }
         },
+        ar,
       );
       recordingSession.current = session;
       busyRef.current = true;
@@ -507,11 +521,11 @@ export default function App() {
       <select
         disabled={busy || recording}
         value={language}
-        onChange={(e) =>
-          confirmed
-            ? confirmLanguage(e.target.value)
-            : setLanguage(e.target.value)
-        }
+        onChange={(e) => {
+          const value = e.target.value as Language;
+          if (confirmed) confirmLanguage(value);
+          else setLanguage(value);
+        }}
       >
         <option value="en">English</option>
         <option value="ar">العربية</option>
@@ -719,9 +733,11 @@ export default function App() {
                         (ar ? "المشروع غير محدد" : "PROJECT NOT SET")}
                     </strong>
                     <span>
-                      {settings.asset ||
-                        (ar ? "لا يوجد معرّف للأصل" : "No asset ID")}{" "}
-                      · {new Date().toLocaleDateString()}
+                      <bdi>
+                        {settings.asset ||
+                          (ar ? "لا يوجد معرّف للأصل" : "No asset ID")}
+                      </bdi>{" "}
+                      · <bdi>{calendarDate(new Date(), ar)}</bdi>
                     </span>
                   </div>
                   <i className="corner tl" />
@@ -851,14 +867,14 @@ export default function App() {
                               ? "صورة"
                               : "فيديو"
                             : r.kind}{" "}
-                          · {new Date(r.createdAt).toLocaleTimeString()}
+                          · {clock(new Date(r.createdAt), ar)}
                         </span>
                         <p>
                           {r.project || (ar ? "بلا مشروع" : "No project")} /{" "}
                           {r.stage || (ar ? "بلا مرحلة" : "No stage")}
                         </p>
                         <small>
-                          <bdi>{localized(coordinates(r.location), ar)}</bdi>
+                          <bdi>{coordinates(r.location, ar)}</bdi>
                         </small>
                         <div className="record-actions">
                           <button onClick={() => download(r.blob, filename(r))}>
@@ -1024,12 +1040,12 @@ export default function App() {
                     </div>
                   </div>
                   <div className="utm" dir="ltr">
-                    {localized(coordinates(location), ar)}
+                    {coordinates(location, ar)}
                   </div>
                   <p className="accuracy">
                     {ar ? "الدقة ±" : "Accuracy ±"}
                     {location.accuracy.toFixed(0)} {ar ? "م ·" : "m ·"}{" "}
-                    {new Date(gpsAt).toLocaleTimeString()}
+                    {clock(new Date(gpsAt), ar)}
                   </p>
                 </>
               ) : (

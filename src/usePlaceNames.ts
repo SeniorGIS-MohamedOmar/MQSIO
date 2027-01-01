@@ -7,6 +7,7 @@ import {
   type ResolvedPlace,
 } from "./places";
 import type { Location } from "./domain";
+import type { Language } from "./standard";
 function choiceSaved() {
   try {
     return localStorage.getItem(PLACE_SETTINGS_KEY) !== null;
@@ -14,11 +15,12 @@ function choiceSaved() {
     return false;
   }
 }
-export function usePlaceNames(location: Location | null) {
+export function usePlaceNames(location: Location | null, language: Language) {
   const [resolver] = useState(() => new PlaceResolver());
   const [enabled, setEnabled] = useState(resolver.preferences.enabled);
   const [decided, setDecided] = useState(choiceSaved);
-  const [resolved, setResolved] = useState<ResolvedPlace | null>(null);
+  const [found, setResolved] = useState<ResolvedPlace | null>(null);
+  const resolved = (found?.language ?? "en") === language ? found : null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -58,7 +60,7 @@ export function usePlaceNames(location: Location | null) {
     setLoading(true);
     setError("");
     void resolver
-      .resolve(location, session.current.signal)
+      .resolve(location, session.current.signal, language)
       .then((result) => {
         if (current) setResolved(result);
       })
@@ -72,7 +74,7 @@ export function usePlaceNames(location: Location | null) {
               : "Place names unavailable.",
         );
         // A held-back or failed lookup runs again by itself when the limit allows it.
-        const wait = resolver.waitMs();
+        const wait = resolver.waitMs(language);
         if (wait > 0)
           timer = setTimeout(() => setAttempt((n) => n + 1), wait + 50);
       })
@@ -85,6 +87,7 @@ export function usePlaceNames(location: Location | null) {
     };
   }, [
     enabled,
+    language,
     location?.latitude,
     location?.longitude,
     location?.accuracy,

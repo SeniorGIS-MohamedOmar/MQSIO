@@ -844,9 +844,13 @@ footer b {
   min-height: 0;
   margin-inline-end: 8px;
 }
-.logo-options input[type="file"] {
-  max-width: 100%;
-  height: auto;
+.logo-options button {
+  padding: 10px 14px;
+  color: #681b35;
+  background: none;
+  border: 1px solid #681b3540;
+  border-radius: 6px;
+  font-size: 12px;
 }
 [dir="rtl"] .utm,
 [dir="rtl"] .accuracy bdi {
@@ -857,4 +861,8 @@ footer b {
 }
 .inspection-export .subtext {
   overflow-wrap: anywhere;
+}
+/* Author display rules otherwise win over the hidden attribute. */
+[hidden] {
+  display: none !important;
 }

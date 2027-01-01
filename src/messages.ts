@@ -7,9 +7,9 @@ const messages: Record<string, string> = {
   "No supported stamped-video format. Use stamped photos instead.":
     "لا توجد صيغة فيديو مختوم مدعومة. استخدم الصور المختومة.",
   "Video stamping requires Canvas. Use stamped photos instead.":
-    "يتطلب ختم الفيديو دعم Canvas. استخدم الصور المختومة.",
+    "هذا المتصفح لا يدعم ختم الفيديو. استخدم الصور المختومة.",
   "Canvas video capture is not available. Use stamped photos instead.":
-    "التقاط الفيديو عبر Canvas غير متاح. استخدم الصور المختومة.",
+    "تسجيل الفيديو المختوم غير متاح في هذا المتصفح. استخدم الصور المختومة.",
   "Video recording failed.": "فشل تسجيل الفيديو.",
   "Video finalization timed out. No unstamped video was saved. Use stamped photos instead.":
     "انتهت مهلة إنهاء الفيديو. لم يُحفظ فيديو غير مختوم. استخدم الصور المختومة.",
@@ -131,6 +131,13 @@ export function cameraFailure(error: unknown): unknown {
       return error;
   }
 }
+const general = "تعذر إتمام العملية. أعد المحاولة.";
+/** Whether a stored message can follow a language change. */
+export function translatable(message: string) {
+  return (
+    !/\p{Script=Arabic}/u.test(message) && localized(message, true) !== general
+  );
+}
 export function localized(message: string, ar: boolean): string {
   if (!ar) return message;
   if (Object.hasOwn(messages, message)) return messages[message];
@@ -146,5 +153,7 @@ export function localized(message: string, ar: boolean): string {
     )
   )
     return "معرّف الأصل مستخدم في لقطة أخرى. اختر معرّفًا جديدًا وأعد المحاولة.";
-  return message;
+  if (/\p{Script=Arabic}/u.test(message)) return message;
+  // Browser errors arrive in another language.
+  return general;
 }
