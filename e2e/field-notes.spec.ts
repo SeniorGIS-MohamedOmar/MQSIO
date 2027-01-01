@@ -72,6 +72,14 @@ test("one tap turns city and country on, and repeated Retry GPS never drops them
   await expect(ask).toHaveCount(0);
   await expect(city(page)).toContainText("City: Riyadh");
   await page.getByRole("button", { name: "Enable camera" }).click();
+  // The app refuses a capture until the first camera frame has arrived.
+  await expect
+    .poll(() =>
+      page
+        .locator(".viewfinder video")
+        .evaluate((v: HTMLVideoElement) => v.videoWidth),
+    )
+    .toBeGreaterThan(0);
   for (let i = 1; i <= 3; i++) {
     // A phone standing still reports a slightly different point every time.
     await context.setGeolocation({
