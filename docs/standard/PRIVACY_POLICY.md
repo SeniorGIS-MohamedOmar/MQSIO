@@ -8,7 +8,7 @@ Publisher: [legal name of the publisher]. Contact: [privacy email]. Effective da
 MQSIO stores the photos and silent videos you capture, their date and time, project, stage, asset and task names, report preparer details, and location with its accuracy if you allow it. These are kept in the storage of your browser or installed app. The publisher does not receive them. There is no account, analytics, advertising or crash reporting in this version.
 
 ## What can leave your device
-- **Place names, off by default.** If you turn on "Use online place names", your current latitude, longitude and a language code are sent to BigDataCloud, at most about once a minute. BigDataCloud also sees your IP address. Photos, videos and project names are not sent. Turn it off at any time. See the [provider's terms and privacy information](https://www.bigdatacloud.com/free-api/free-reverse-geocode-to-city-api).
+- **Place names, off by default.** The app asks once, and sends nothing unless you agree. If you turn on "Use online place names", your current latitude, longitude and a language code are sent to BigDataCloud, at most about once a minute. BigDataCloud also sees your IP address. Photos, videos and project names are not sent. Turn it off at any time. See the [provider's terms and privacy information](https://www.bigdatacloud.com/free-api/free-reverse-geocode-to-city-api).
 - **Sharing and exporting.** Files and locations leave the device only when you export or share them. The recipient then controls that copy. Shared locations use a Google Maps link.
 - **Hosting.** The web version is downloaded from its hosting provider, [Vercel, to be confirmed], which may log IP addresses and requests.
 

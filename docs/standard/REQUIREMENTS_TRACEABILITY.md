@@ -35,9 +35,18 @@ Each has a test in `e2e/release.spec.ts` that failed before the fix.
 | A good video was refused because Chrome on Android had not drawn it yet | Lost footage, in 6 of 18 clips across the four emulator runs that logged the app's message |
 | A device whose graphics surface cannot be read back | Photos, report images and logos failed. Found in Safari on a Mac test machine |
 
+Found while using the live version on a phone, 1 January 2027. Each has a test in `e2e/field-notes.spec.ts`, `report-fit.spec.ts` or the unit tests that failed before the fix.
+
+| Defect | Effect before the fix |
+|---|---|
+| City and country were dropped when GPS moved 20 m, and a one-minute limit then blocked the next lookup | Photos taken after Retry GPS showed Unavailable |
+| A small GPS change cancelled a running lookup | The names could be missing for a minute or more |
+| The camera frame had a fixed shape | Empty space beside the live picture |
+| The report photo column had a fixed width | Empty space beside portrait photos |
+
 The two third-party report logos that shipped with the app were removed at the project's request. The logo tests now upload their own files, and the artifact check fails if any other image is bundled.
 
-Two existing assertions changed because they checked the raw browser text that is now replaced: `app.spec.ts` (camera denied) and `identifiers.spec.ts` (failed save). Both still check that a specific message appears and that nothing is lost.
+The report layout tests now require a full cell. They previously required a 4 px gap. Two other existing assertions changed because they checked the raw browser text that is now replaced: `app.spec.ts` (camera denied) and `identifiers.spec.ts` (failed save). Both still check that a specific message appears and that nothing is lost.
 
 The Android review app also crashed at every launch because its manifest lacked one component of the launcher library. It was fixed, and the emulator check now covers launch before and after an upgrade.
 

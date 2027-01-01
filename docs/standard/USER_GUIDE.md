@@ -11,6 +11,7 @@
 
 ## Capture
 - Wait for **GPS FIX** and check the accuracy figure. It is the estimate given by the device, not survey-grade accuracy.
+- The app asks once whether to show city and country on photos. If you agree, your coordinates are sent to BigDataCloud to find the names. You can change this later under Location. A name can stay the same for up to 500 m after you cross a city boundary.
 - Tap the round button. The project, time, coordinates and accuracy are stamped permanently on the photo or video.
 - Video has no sound and stops after three minutes or about 64 MiB. Keep MQSIO in front while recording.
 - A location older than one minute is never attached. If the camera stops, MQSIO will not save the frozen image. Enable the camera again.

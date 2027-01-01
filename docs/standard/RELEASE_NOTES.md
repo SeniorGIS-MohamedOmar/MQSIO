@@ -6,6 +6,9 @@
 - A camera that stops or pauses can no longer save its frozen image as a new photo.
 - Clear Arabic and English messages for camera problems, full storage and reports after an update.
 - Good videos are no longer refused in Chrome on Android. Videos without the stamp are still refused.
+- City and country: one question at the start, then the names stay on every photo, also after repeated Retry GPS. Held-back lookups run again by themselves.
+- The live camera picture fills its frame. The frame shows exactly what is saved.
+- Report photos fill the whole photo cell in Word and Excel. Nothing is cropped or stretched.
 - Photos and reports work on devices whose graphics surface cannot be read back. Video there still fails with a message.
 - Captures after midnight appear in Records at once.
 

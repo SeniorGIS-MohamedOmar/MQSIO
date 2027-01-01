@@ -181,6 +181,38 @@ h2 {
   height: 100%;
   object-fit: contain;
 }
+/* The frame is exactly as wide and tall as the picture; a tall one never outgrows the screen. */
+.viewfinder.live {
+  aspect-ratio: var(--frame);
+  width: min(100%, 82vh * var(--frame));
+  max-height: none;
+  margin-inline: auto;
+}
+.place-ask {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #e8c58c;
+  border-radius: 8px;
+  background: #f5eee9;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.place-ask p {
+  margin: 0 0 10px;
+}
+.place-ask div {
+  display: flex;
+  gap: 8px;
+}
+.place-ask button {
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.place-ask button:not(.primary) {
+  color: #681b35;
+  background: none;
+}
 .camera-empty {
   position: absolute;
   inset: 0;
@@ -595,6 +627,20 @@ footer b {
   .viewfinder {
     aspect-ratio: 3/4;
     max-height: 520px;
+  }
+  .viewfinder.live {
+    aspect-ratio: var(--frame);
+    width: 100%;
+    max-height: none;
+  }
+  /* Keep the shutter on screen below a tall portrait picture. */
+  .viewfinder.live + .capture-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: 0;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+    background: #fffcf9;
   }
   .latlon strong {
     font-size: 18px;

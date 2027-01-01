@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import JSZip from "jszip";
 import { captureIdentifier, nextIdentifier } from "./identifiers";
 import { usePlaceNames } from "./usePlaceNames";
@@ -156,6 +156,13 @@ export default function App() {
   const [tab, setTab] = useState<"camera" | "library">("camera");
   const [mode, setMode] = useState<"photo" | "video">("photo");
   const [camera, setCamera] = useState(false);
+  // The frame takes the shape of the live picture, so it is full and shows all that is saved.
+  const [frameRatio, setFrameRatio] = useState(0);
+  const fitFrame = () => {
+    const v = video.current;
+    if (v?.videoWidth && v.videoHeight)
+      setFrameRatio(v.videoWidth / v.videoHeight);
+  };
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -291,7 +298,9 @@ export default function App() {
           if (!mounted.current || stream.current !== s) return;
           stream.current = null;
           setCamera(false);
-          setMessage("The camera stopped. Enable the camera again to continue.");
+          setMessage(
+            "The camera stopped. Enable the camera again to continue.",
+          );
         }),
       );
       setCamera(true);
@@ -602,13 +611,56 @@ export default function App() {
             </nav>
             {tab === "camera" ? (
               <>
-                <div className="viewfinder">
+                {!places.decided && (
+                  <section
+                    className="place-ask"
+                    aria-label={
+                      ar
+                        ? "المدينة والدولة على الصور"
+                        : "City and country on photos"
+                    }
+                  >
+                    <p>
+                      <strong>
+                        {ar
+                          ? "إظهار المدينة والدولة على الصور تلقائيًا؟"
+                          : "Show city and country on photos automatically?"}
+                      </strong>{" "}
+                      {ar
+                        ? "لمعرفة الاسم تُرسل إحداثيات موقعك فقط إلى خدمة BigDataCloud. لا تُرسل الصور أبدًا."
+                        : "To find the names, only your coordinates are sent to BigDataCloud. Photos are never sent."}
+                    </p>
+                    <div>
+                      <button
+                        className="primary"
+                        onClick={() => places.setEnabled(true)}
+                      >
+                        {ar ? "إظهارها" : "Show them"}
+                      </button>
+                      <button onClick={() => places.setEnabled(false)}>
+                        {ar ? "ليس الآن" : "Not now"}
+                      </button>
+                    </div>
+                  </section>
+                )}
+                <div
+                  className={`viewfinder ${camera && frameRatio ? "live" : ""}`}
+                  style={
+                    camera && frameRatio
+                      ? ({ "--frame": frameRatio } as CSSProperties)
+                      : undefined
+                  }
+                >
                   <video
                     ref={video}
                     autoPlay
                     muted
                     playsInline
-                    onLoadedMetadata={() => video.current?.play().catch(notify)}
+                    onLoadedMetadata={() => {
+                      fitFrame();
+                      video.current?.play().catch(notify);
+                    }}
+                    onResize={fitFrame}
                   />
                   {!camera && (
                     <div className="camera-empty">

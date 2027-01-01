@@ -12,7 +12,9 @@ export interface ResolvedPlace {
 export const PLACE_SETTINGS_KEY = "geocamera-place-names-v1";
 export const PLACE_TTL = 30 * 24 * 60 * 60 * 1000;
 export const PLACE_INTERVAL = 60000;
-const MATCH_METRES = 20;
+// A lookup already accepts fixes up to 500 m off, so its names hold for the same distance.
+// A shorter limit dropped them each time a standing phone reported a slightly different point.
+const MATCH_METRES = 500;
 export function distanceMetres(a: Location, b: Location) {
   const rad = Math.PI / 180;
   const lat = (b.latitude - a.latitude) * rad;
@@ -116,20 +118,40 @@ function consentRevoked() {
 }
 export class PlaceResolver {
   preferences = readPlacePreferences();
+  private running: {
+    location: Location;
+    result: Promise<ResolvedPlace | null>;
+  } | null = null;
   setEnabled(enabled: boolean) {
     this.preferences.enabled = enabled;
     savePlacePreferences(this.preferences);
   }
   cached(location: Location) {
     return (
-      [...this.preferences.entries]
-        .reverse()
-        .find(
+      this.preferences.entries
+        .filter(
           (place) =>
             Date.now() >= place.at &&
             Date.now() - place.at <= PLACE_TTL &&
             distanceMetres(location, place.location) <= MATCH_METRES,
-        ) ?? null
+        )
+        .sort(
+          (a, b) =>
+            distanceMetres(location, a.location) -
+            distanceMetres(location, b.location),
+        )[0] ?? null
+    );
+  }
+  /** Time left before the one-minute limit allows another request. */
+  waitMs() {
+    // Re-read the per-browser throttle to coordinate normal use across tabs/reloads.
+    const last = Math.max(
+      this.preferences.lastRequestAt,
+      readPlacePreferences().lastRequestAt,
+    );
+    return Math.min(
+      PLACE_INTERVAL,
+      Math.max(0, last + PLACE_INTERVAL - Date.now()),
     );
   }
   async resolve(
@@ -141,6 +163,11 @@ export class PlaceResolver {
     if (!this.preferences.enabled || consentRevoked()) return null;
     const cached = this.cached(location);
     if (cached) return cached;
+    if (
+      this.running &&
+      distanceMetres(location, this.running.location) <= MATCH_METRES
+    )
+      return this.running.result;
     if (
       !Number.isFinite(location.latitude) ||
       Math.abs(location.latitude) > 90 ||
@@ -155,18 +182,24 @@ export class PlaceResolver {
       throw new Error(
         "Offline: uncached place names are unavailable. Capture still works.",
       );
-    // Re-read the per-browser throttle to coordinate normal use across tabs/reloads.
-    const saved = readPlacePreferences();
-    if (
-      Date.now() -
-        Math.max(this.preferences.lastRequestAt, saved.lastRequestAt) <
-      PLACE_INTERVAL
-    )
+    if (this.waitMs() > 0)
       throw new Error(
-        "Place lookup is rate limited. Wait a minute before retrying; capture still works.",
+        "Place lookup is rate limited and retries by itself within a minute. Capture still works.",
       );
     this.preferences.lastRequestAt = Date.now();
     savePlacePreferences(this.preferences);
+    const running = { location, result: this.request(location, signal) };
+    this.running = running;
+    try {
+      return await running.result;
+    } finally {
+      if (this.running === running) this.running = null;
+    }
+  }
+  private async request(
+    location: Location,
+    signal: AbortSignal,
+  ): Promise<ResolvedPlace | null> {
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal.addEventListener("abort", abort, { once: true });

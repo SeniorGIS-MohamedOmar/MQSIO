@@ -70,8 +70,8 @@ const messages: Record<string, string> = {
     "يلزم تحديد الموقع بدقة أكبر لمعرفة أسماء الأماكن.",
   "Offline: uncached place names are unavailable. Capture still works.":
     "دون اتصال. تتوفر الأسماء المحفوظة فقط ويمكنك مواصلة الالتقاط.",
-  "Place lookup is rate limited. Wait a minute before retrying; capture still works.":
-    "انتظر دقيقة قبل إعادة البحث. لا يزال الالتقاط متاحًا.",
+  "Place lookup is rate limited and retries by itself within a minute. Capture still works.":
+    "يُعاد البحث تلقائيًا خلال دقيقة. لا يزال الالتقاط متاحًا.",
   "The place-name provider is unavailable or rate limited. Capture still works.":
     "خدمة أسماء الأماكن غير متاحة حاليًا. يمكنك مواصلة الالتقاط.",
   "No place names were returned for this GPS fix.":
